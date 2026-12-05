@@ -1,10 +1,10 @@
 import type { BoardSnapshot } from '@/lib/types';
-import { operatingDay } from '@/lib/time';
+import { nyDate, operatingDay } from '@/lib/time';
 import type { KvStore } from './kv';
 
 // getStationSchedule returns the whole day's timetable, but NJT allows only 5 calls a day.
-// Every request is counted in the shared store per operating day: the board and the label
-// pipeline each get 2 attempts, and the absolute cap of 4 leaves one for manual captures.
+// The board and the label pipeline each get 2 attempts per operating day, and every request
+// counts toward an absolute cap of 4 per calendar date, leaving one for manual captures.
 
 const HOUR_MS = 60 * 60 * 1000;
 const COUNTER_TTL_MS = 48 * HOUR_MS;
@@ -58,7 +58,9 @@ export function scheduleBudget(
 			}
 		},
 		async request(): Promise<void> {
-			const day = operatingDay(now());
+			// NJT's limit most likely resets at midnight, so the absolute cap counts by
+			// calendar date while the per-purpose shares follow the operating day.
+			const day = nyDate(now());
 			const n = await store.incr(callsKey(day), COUNTER_TTL_MS);
 			if (n > ABSOLUTE_CAP) {
 				throw new ScheduleRefusedError(

@@ -63,13 +63,27 @@ describe('scheduleBudget', () => {
 		expect(await store.get(callsKey('2026-12-05'))).toBe(5);
 	});
 
-	it('resets at 3 AM New York time, not midnight', async () => {
+	it('resets the purpose shares at 3 AM New York time, not midnight', async () => {
 		await call('labels');
 		await call('labels');
 		t = Date.parse('2026-12-06T07:50:00Z'); // 2:50 AM Sunday: still Saturday's operating day
 		await expect(budget.attempt('labels')).rejects.toBeInstanceOf(ScheduleRefusedError);
 		t = Date.parse('2026-12-06T08:00:00Z'); // 3:00 AM
 		await expect(call('labels')).resolves.toBeUndefined();
+	});
+
+	it('counts the absolute cap per calendar date', async () => {
+		// Saturday: board twice in the day, labels at 23:20.
+		await call('board');
+		await call('board');
+		t = Date.parse('2026-12-06T04:20:00Z'); // 11:20 PM Saturday
+		await call('labels');
+		expect(await store.get(callsKey('2026-12-05'))).toBe(3);
+		// 01:50 Sunday is still Saturday's operating day, but a new calendar date.
+		t = Date.parse('2026-12-06T06:50:00Z');
+		await call('labels');
+		expect(await store.get(callsKey('2026-12-05'))).toBe(3);
+		expect(await store.get(callsKey('2026-12-06'))).toBe(1);
 	});
 
 	it('refuses every call in production without a shared store', async () => {
