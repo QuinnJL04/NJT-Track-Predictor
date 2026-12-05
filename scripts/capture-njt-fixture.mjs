@@ -1,8 +1,8 @@
 // Saves one real getTrainSchedule response for New York Penn to tests/fixtures/.
 // Usage: npm run njt:capture   (reads NJT_USERNAME / NJT_PASSWORD / NJT_TOKEN from .env)
-// Without NJT_TOKEN this spends one of the account's 5 daily tokens; store the
-// token it reports in NJT_TOKEN to avoid that next time.
-import { mkdirSync, writeFileSync } from 'node:fs';
+// Without NJT_TOKEN this spends one of the account's 5 daily tokens, so it writes the
+// new token into .env as NJT_TOKEN (never printing it) and later runs reuse it.
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 
 const BASE = 'https://raildata.njtransit.com/api/TrainData';
 
@@ -24,7 +24,18 @@ if (!token) {
 	const res = await post('getToken', { username, password });
 	if (res.Authenticated !== 'True') throw new Error('getToken: credentials rejected');
 	token = res.UserToken;
-	console.log('New token issued. Put it in .env as NJT_TOKEN to reuse it.');
+	saveToken(token);
+	console.log('New token issued and saved to .env as NJT_TOKEN.');
+}
+
+/** Sets NJT_TOKEN in .env, replacing an empty or old value. */
+function saveToken(value) {
+	const current = existsSync('.env') ? readFileSync('.env', 'utf8') : '';
+	const line = `NJT_TOKEN=${value}`;
+	const next = /^NJT_TOKEN=.*$/m.test(current)
+		? current.replace(/^NJT_TOKEN=.*$/m, line)
+		: `${current.replace(/\n?$/, '\n')}${line}\n`;
+	writeFileSync('.env', next);
 }
 
 const schedule = await post('getTrainSchedule', { token, station: 'NY' });
