@@ -181,7 +181,8 @@ def test_cli_export_and_exit_codes(tmp_path):
 
     boring = tmp_path / "boring.csv"
     write_labels_csv([dataclasses.replace(label, track="1") for label in generate_labels()], boring)
-    assert main(["export", "--labels", str(boring), "--out-dir", str(tmp_path / "x")]) == EXIT_EXPORT_REFUSED
+    refused = ["export", "--labels", str(boring), "--out-dir", str(tmp_path / "x"), "--report-dir", str(tmp_path)]
+    assert main(refused) == EXIT_EXPORT_REFUSED
 
 
 # --- Shared fixtures for TypeScript ------------------------------------------------------------------
