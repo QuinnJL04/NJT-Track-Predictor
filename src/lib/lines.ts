@@ -33,6 +33,21 @@ export function lineCodeFor(name: string): string {
 	return CODES[key] ?? '??';
 }
 
+/**
+ * The destination as a lookup key for the track model, never displayed (spec §3.3):
+ * decode entities, lowercase, drop ✈ (U+2708) and U+FE0F, drop every whitespace-separated
+ * token that is exactly "-sec", and join the rest with single spaces.
+ * "Trenton -SEC &#9992" → "trenton". Python's penntrack_model/keys.py `dest_key` is the twin.
+ */
+export function destKey(destination: string): string {
+	return decodeEntities(destination)
+		.toLowerCase()
+		.replace(/[✈️]/g, '')
+		.split(/\s+/)
+		.filter((token) => token !== '' && token !== '-sec')
+		.join(' ');
+}
+
 /** NJT's own BACKCOLOR per line where observed (spec §2); used only when a row has none. */
 export const FALLBACK_LINE_COLORS: Record<string, string> = {
 	NE: '#F7505E',
