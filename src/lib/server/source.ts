@@ -8,7 +8,9 @@ import {
 import type { BoardSnapshot } from '@/lib/types';
 import { MockBoard } from '@/lib/data/mock';
 import { memoryStore, upstashStore, type KvStore } from './kv';
+import { normalize, normalizeStationSchedule, type LiveBoard } from './njt-normalize';
 import { sharedCached } from './shared';
+import { boardSchedule } from './station-schedule';
 
 export interface BoardSource {
 	getBoard(): Promise<BoardSnapshot>;
@@ -54,22 +56,56 @@ function mockSource(): BoardSource {
 	};
 }
 
-function createStore(): KvStore {
+/**
+ * The board: every live departure, plus timetable departures after the live feed's reach
+ * (`liveUntil`) that aren't already listed. Timetable rows inside the live window are
+ * dropped, so a train that left the live feed (cancelled, say) doesn't come back. Timetable
+ * rows take the live feed's color for their line when it has one.
+ */
+export function mergeBoard(live: LiveBoard, schedule?: BoardSnapshot): BoardSnapshot {
+	const { liveUntil, ...board } = live;
+	if (!schedule) return board;
+
+	const after = Date.parse(liveUntil ?? board.fetchedAt);
+	const listed = new Set(board.departures.map((d) => d.id));
+	const colors = new Map(board.departures.map((d) => [d.lineCode, d.lineColor]));
+	const extra = schedule.departures
+		.filter((d) => Date.parse(d.departsAt) > after && !listed.has(d.id))
+		.map((d) => ({ ...d, lineColor: colors.get(d.lineCode) ?? d.lineColor }));
+
+	return { ...board, departures: [...board.departures, ...extra] };
+}
+
+let store: KvStore | undefined;
+
+/** The shared key-value store: Upstash when configured, else this instance's memory. */
+export function getStore(): KvStore {
+	if (store) return store;
 	const url = UPSTASH_REDIS_REST_URL ?? KV_REST_API_URL;
 	const token = UPSTASH_REDIS_REST_TOKEN ?? KV_REST_API_TOKEN;
-	if (url && token) return upstashStore(url, token);
-	// Fine for dev and a single server. On Vercel each instance would keep its own token,
-	// board and call count, so cold starts spend tokens and scale-out multiplies calls.
-	return memoryStore();
+	// Memory is fine for dev and a single server. On Vercel each instance would keep its own
+	// token, board and call count, so cold starts spend tokens and scale-out multiplies calls.
+	store = url && token ? upstashStore(url, token) : memoryStore();
+	return store;
 }
 
 async function createSource(): Promise<BoardSource> {
 	if (DATA_SOURCE === 'njt') {
-		const { njtSource } = await import('./njt');
-		const store = createStore();
+		const { njtClient } = await import('./njt');
+		const kv = getStore();
+		const client = njtClient(kv);
+		const timetable = boardSchedule(kv, async () =>
+			normalizeStationSchedule(await client.getStationSchedule('board'))
+		);
+		const merged: BoardSource = {
+			async getBoard() {
+				const live = normalize(await client.getTrainSchedule());
+				return mergeBoard(live, await timetable.get());
+			}
+		};
 		// 20 s here + 15 s at the CDN + a 15 s poll keeps the oldest board on screen
 		// under NJT's 1-minute "may not be real time" line in normal operation.
-		return sharedCached(njtSource(store), store, { ttlMs: 20_000, key: 'njt:board' });
+		return sharedCached(merged, kv, { ttlMs: 20_000, key: 'njt:board' });
 	}
 	return cached(mockSource(), 15_000);
 }

@@ -5,6 +5,8 @@ import { Redis } from '@upstash/redis';
  * board and the daily call count. Values are JSON; every key expires.
  */
 export interface KvStore {
+	/** False for in-memory stores: their counters and locks don't span instances. */
+	readonly shared: boolean;
 	get<T>(key: string): Promise<T | undefined>;
 	set(key: string, value: unknown, ttlMs: number): Promise<void>;
 	/** Atomically sets `key` only if it's absent. True means the caller now holds it (a lock). */
@@ -26,6 +28,7 @@ export function memoryStore(now: () => number = Date.now): KvStore {
 		entries.set(key, { value: JSON.stringify(value), expiresAt: now() + ttlMs });
 
 	return {
+		shared: false,
 		async get<T>(key: string) {
 			const entry = live(key);
 			return entry ? (JSON.parse(entry.value) as T) : undefined;
@@ -57,6 +60,7 @@ export function upstashStore(url: string, token: string): KvStore {
 	const redis = new Redis({ url, token, automaticDeserialization: false, enableTelemetry: false });
 
 	return {
+		shared: true,
 		async get<T>(key: string) {
 			const raw = await redis.get<string>(key);
 			return raw == null ? undefined : (JSON.parse(raw) as T);

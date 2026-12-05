@@ -7,7 +7,8 @@ import { getBoard } from '@/lib/server/source';
 
 // Records the current board for training data. Called by Vercel Cron or an external
 // scheduler with `Authorization: Bearer $CRON_SECRET`. Goes through the shared board
-// cache, so it costs at most one upstream call per cache window.
+// cache, so it costs at most one upstream call per cache window. Only live rows are
+// logged; timetable rows beyond the live feed are left to the label pipeline.
 
 function authorized(header: string | null): boolean {
 	if (!CRON_SECRET || !header) return false;

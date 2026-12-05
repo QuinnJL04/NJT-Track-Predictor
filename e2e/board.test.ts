@@ -68,6 +68,40 @@ test('posted and predicted tracks look different', async ({ page }) => {
 	}
 });
 
+test('labels timetable rows "Scheduled" and keeps their track badge', async ({ page }) => {
+	const at = (minutes: number) => new Date(Date.now() + minutes * 60_000).toISOString();
+	const row = {
+		trainNumber: '7871',
+		line: 'Northeast Corridor Line',
+		lineCode: 'NE',
+		lineColor: '#F7505E',
+		destination: 'Trenton',
+		track: { kind: 'predicted', tracks: [{ track: '3', p: 0.7 }] }
+	};
+	const snapshot = {
+		station: 'NY',
+		fetchedAt: new Date().toISOString(),
+		departures: [
+			{ ...row, id: 'live-1', departsAt: at(10), status: 'on_time', source: 'live' },
+			{ ...row, id: 'sched-1', departsAt: at(90), status: 'scheduled', source: 'schedule' }
+		]
+	};
+	await page.route('**/api/board/stream', (route) =>
+		route.fulfill({
+			contentType: 'text/event-stream',
+			body: `data: ${JSON.stringify(snapshot)}\n\n`
+		})
+	);
+	await openBoard(page);
+	await page.getByRole('radio', { name: '2 hr' }).click();
+
+	await expect(rows(page)).toHaveCount(2);
+	const scheduled = rows(page).nth(1);
+	await expect(scheduled.getByText('Scheduled', { exact: true })).toBeVisible();
+	await expect(scheduled.locator('[data-track="predicted"]')).toContainText('likely');
+	await expect(rows(page).first().getByText('Scheduled', { exact: true })).toHaveCount(0);
+});
+
 test('falls back to polling when the stream is blocked', async ({ page }) => {
 	await page.route('**/api/board/stream', (route) => route.abort());
 	const polled = page.waitForRequest((req) => new URL(req.url()).pathname === '/api/board', {

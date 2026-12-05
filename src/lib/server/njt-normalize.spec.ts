@@ -1,7 +1,15 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { normalize, parseNjtDate, type NjtItem, type NjtStationInfo } from './njt-normalize';
+import {
+	normalize,
+	normalizeStationSchedule,
+	parseNjtDate,
+	scheduleDepartures,
+	type NjtItem,
+	type NjtStationInfo,
+	type NjtStationSchedule
+} from './njt-normalize';
 
 const FIXTURES = join(import.meta.dirname, '../../../tests/fixtures');
 const load = (name: string) =>
@@ -136,6 +144,92 @@ describe('normalize (real fixture, 2026-12-05 17:11 ET)', () => {
 			fetchedAt
 		);
 		expect(bare.departures.map((d) => d.lineColor)).toEqual(departures.map((d) => d.lineColor));
+	});
+});
+
+describe('normalize (liveUntil)', () => {
+	it('is the latest departure across all 19 items, Amtrak included', () => {
+		// The last NJ Transit train is 7673 at 7:51 PM; Amtrak A165 at 8:01 PM is later.
+		const live = normalize(load('njt-ny-20261205-2211.json'));
+		expect(live.departures.at(-1)?.departsAt).toBe('2026-12-06T00:51:00.000Z');
+		expect(live.liveUntil).toBe('2026-12-06T01:01:00.000Z');
+	});
+
+	it('is null for an empty feed', () => {
+		expect(normalize({ ITEMS: [] }).liveUntil).toBeNull();
+		expect(normalize({}).liveUntil).toBeNull();
+	});
+});
+
+// getStationSchedule as captured about 17:14 ET on 2026-12-05, unwrapped from its array.
+describe('normalizeStationSchedule (real fixture)', () => {
+	const [info] = JSON.parse(
+		readFileSync(join(FIXTURES, 'njt-ny-station-schedule-20261205.json'), 'utf8')
+	) as NjtStationSchedule[];
+	const fetchedAt = Date.parse('2026-12-05T22:14:00Z');
+	const { departures, fetchedAt: stamped } = normalizeStationSchedule(info, fetchedAt);
+
+	it('keeps the 87 departures and drops the 85 arrivals', () => {
+		expect(info.ITEMS).toHaveLength(172);
+		expect(scheduleDepartures(info)).toHaveLength(87);
+		expect(departures).toHaveLength(87);
+		expect(departures.some((d) => d.destination === 'New York')).toBe(false);
+		expect(stamped).toBe('2026-12-05T22:14:00.000Z');
+	});
+
+	it('gives a train number that repeats after midnight a different id', () => {
+		for (const train of ['7201', '7205', '7801', '7803', '7805']) {
+			const runs = departures.filter((d) => d.trainNumber === train);
+			expect(runs).toHaveLength(2);
+			expect(runs[0].id).not.toBe(runs[1].id);
+		}
+		const [early, late] = departures.filter((d) => d.trainNumber === '7201');
+		expect(early).toMatchObject({ id: '7201-20261205', track: { kind: 'posted', track: '2' } });
+		expect(late.id).toBe('7201-20261206');
+		expect(late.track.kind).toBe('predicted');
+		expect(new Set(departures.map((d) => d.id)).size).toBe(87);
+	});
+
+	it('posts the 54 rows with a TRACK and predicts the rest', () => {
+		expect(departures.filter((d) => d.track.kind === 'posted')).toHaveLength(54);
+		expect(departures.filter((d) => d.track.kind === 'predicted')).toHaveLength(33);
+	});
+
+	it('marks every row as a scheduled timetable row', () => {
+		for (const d of departures) {
+			expect(d).toMatchObject({ source: 'schedule', status: 'scheduled' });
+			expect(d.delayMin).toBeUndefined();
+		}
+	});
+
+	it('passes text through with entities decoded, and derives the line code', () => {
+		const train = departures.find((d) => d.id === '7801-20261205');
+		expect(train).toMatchObject({
+			line: 'Northeast Corridor Line',
+			lineCode: 'NE',
+			lineColor: '#F7505E',
+			destination: 'Trenton -SEC ✈',
+			departsAt: '2026-12-05T05:14:00.000Z'
+		});
+		expect(new Set(departures.map((d) => d.lineCode))).toEqual(new Set(['NE', 'NC', 'ME', 'MC']));
+	});
+
+	it('runs from 12:02 AM Dec 5 to 1:22 AM Dec 6 in time order', () => {
+		expect(departures[0].departsAt).toBe('2026-12-05T05:02:00.000Z');
+		expect(departures.at(-1)?.departsAt).toBe('2026-12-06T06:22:00.000Z');
+		const times = departures.map((d) => Date.parse(d.departsAt));
+		expect(times).toEqual([...times].sort((a, b) => a - b));
+	});
+
+	it('ignores rows that do not leave New York', () => {
+		const { departures } = normalizeStationSchedule({
+			ITEMS: [
+				{ ...info.ITEMS![1], DIRECTION: 'Eastbound' },
+				{ ...info.ITEMS![1], STOP_CODE: 'S' },
+				info.ITEMS![1]
+			]
+		});
+		expect(departures).toHaveLength(1);
 	});
 });
 

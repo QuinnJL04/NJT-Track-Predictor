@@ -41,6 +41,8 @@ export function DepartureRow({
 
 /** Only shown when it matters: on-time trains get nothing. */
 function StatusPill({ departure: d }: { departure: Departure }) {
+	// From the timetable, beyond the live feed: no real-time status to show.
+	if (d.status === 'scheduled') return <span className={styles.scheduled}>Scheduled</span>;
 	if (d.status === 'delayed' && d.delayMin) {
 		return <span className={cx(styles.pill, styles.delayed)}>Delayed {d.delayMin} min</span>;
 	}

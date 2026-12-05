@@ -113,10 +113,15 @@ export function upsertQuery(snapshot: BoardSnapshot): { text: string; params: un
 	return { text, params };
 }
 
-/** Upserts every departure on the board. Returns how many trains it wrote. */
+/**
+ * Upserts every live departure on the board. Timetable rows (`source: 'schedule'`) are
+ * skipped: they have no live status, and the label pipeline records their tracks.
+ * Returns how many trains it wrote.
+ */
 export async function logSnapshot(db: Db, snapshot: BoardSnapshot): Promise<number> {
-	if (snapshot.departures.length === 0) return 0;
-	const { text, params } = upsertQuery(snapshot);
+	const departures = snapshot.departures.filter((d) => d.source === 'live');
+	if (departures.length === 0) return 0;
+	const { text, params } = upsertQuery({ ...snapshot, departures });
 	await db.query(text, params);
 	return params.length / COLUMNS.length;
 }
