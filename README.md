@@ -36,6 +36,8 @@ suite in `e2e/` against the mock dev server, in Chromium at phone (390×844) and
 | Path                                | What                                                                |
 | ----------------------------------- | ------------------------------------------------------------------- |
 | `src/lib/types.ts`                  | The data contract: `Departure`, `TrackInfo`, `BoardSnapshot`        |
+| `src/lib/time.ts`                   | All New York time: departure date, operating day, hour, DST         |
+| `src/lib/lines.ts`                  | `lineCodeFor` (one line code for every spelling), fallback colors   |
 | `src/app/page.tsx`                  | Server Component: static shell, then streams in the first board     |
 | `src/components/Board.tsx`          | Client Component: the interactive screen (window, banners, pulses)  |
 | `src/components/TrackBadge.tsx`     | Posted (solid) vs predicted (dashed "likely") track badge           |

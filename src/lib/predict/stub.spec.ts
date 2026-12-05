@@ -4,10 +4,12 @@ import { predictTrack } from './stub';
 const base = {
 	id: 'x',
 	line: 'Northeast Corridor',
+	lineCode: 'NE',
 	lineColor: '#EF3E33',
 	destination: 'Trenton',
 	departsAt: '2026-10-29T21:00:00Z',
-	status: 'on_time' as const
+	status: 'on_time' as const,
+	source: 'live' as const
 };
 
 describe('predictTrack', () => {
