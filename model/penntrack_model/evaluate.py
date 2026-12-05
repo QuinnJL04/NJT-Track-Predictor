@@ -4,6 +4,8 @@
 2. Train on every day except the last 7; test on the last 7.
 3. Measure top-1, top-3, mean log loss and calibration on the test week.
 4. Compare with a simple baseline: always guess the line's most common track.
+5. Optionally re-score the model currently in the app on the same test week, so a
+   retrain never replaces it with something clearly worse (spec §4.6).
 """
 
 from __future__ import annotations
@@ -23,6 +25,11 @@ MIN_OPERATING_DAYS = 14
 TEST_DAYS = 7
 CALIBRATION_THRESHOLD = 0.6  # "sure" predictions: the app highlights these
 LOG_LOSS_FLOOR = 1e-15  # a track the model has never seen would otherwise cost infinity
+
+# A new model may be at most this much worse (top-1) than the current one on the same week.
+CURRENT_MODEL_TOLERANCE = 0.02
+# Slack for float rounding, so that e.g. 0.60 >= 0.62 - 0.02 holds.
+GATE_EPSILON = 1e-9
 
 
 class NotEnoughData(Exception):
@@ -69,12 +76,34 @@ class Evaluation:
     train_rows: int
     metrics: Metrics
     stub: StubComparison | None = None
+    current: Metrics | None = None  # the committed model.json on the same test week, if trained
     notes: list[str] = field(default_factory=list)
 
     @property
     def beats_baseline(self) -> bool:
         """The export gate: top-1 must be strictly better than the baseline."""
         return self.metrics.top1 > self.metrics.baseline_top1
+
+    @property
+    def keeps_up_with_current(self) -> bool:
+        """Retrain gate: top-1 at least the current model's minus 0.02 (always true without one)."""
+        if self.current is None:
+            return True
+        return self.metrics.top1 + GATE_EPSILON >= self.current.top1 - CURRENT_MODEL_TOLERANCE
+
+    def gate_failures(self) -> list[str]:
+        """Why export is refused, in words; empty when every gate passes."""
+        failures = []
+        if not self.beats_baseline:
+            failures.append(
+                f"top-1 {self.metrics.top1:.4f} does not beat the baseline {self.metrics.baseline_top1:.4f}"
+            )
+        if not self.keeps_up_with_current:
+            failures.append(
+                f"top-1 {self.metrics.top1:.4f} is more than {CURRENT_MODEL_TOLERANCE} below "
+                f"the current model's {self.current.top1:.4f}"
+            )
+        return failures
 
 
 # --- Splitting ------------------------------------------------------------------------
@@ -189,8 +218,16 @@ def compare_stub(test: list[Label], observations: list[Observation]) -> StubComp
     return StubComparison(rows=rows, top1=hits / rows if rows else None)
 
 
-def evaluate(labels: list[Label], observations: list[Observation] | None = None) -> Evaluation:
-    """Split, train on the earlier days, and measure on the last week."""
+def evaluate(
+    labels: list[Label],
+    observations: list[Observation] | None = None,
+    current_model: BackoffModel | None = None,
+) -> Evaluation:
+    """Split, train on the earlier days, and measure on the last week.
+
+    With `current_model` (the trained model.json the app uses now), that model is scored
+    on the same test week too. It is used as it is, not refitted.
+    """
     train_labels, test_labels, train_days, test_days = split_by_operating_day(labels)
     train = examples(train_labels)
     test = examples(test_labels)
@@ -203,6 +240,8 @@ def evaluate(labels: list[Label], observations: list[Observation] | None = None)
     )
     if observations is not None:
         evaluation.stub = compare_stub(test_labels, observations)
+    if current_model is not None:
+        evaluation.current = measure(current_model, train, test)
     unseen = sorted({track for _, track in test if track not in model.tracks}, key=track_sort_key)
     if unseen:
         evaluation.notes.append(f"Test-week tracks never seen in training: {', '.join(unseen)}.")
@@ -219,7 +258,8 @@ def _percent(value: float | None) -> str:
 def render_report(evaluation: Evaluation, generated_at: datetime) -> str:
     """The evaluation as a short Markdown document."""
     m = evaluation.metrics
-    gate = "passed" if evaluation.beats_baseline else "FAILED (top-1 does not beat the baseline)"
+    failures = evaluation.gate_failures()
+    gate = "passed" if not failures else f"FAILED ({'; '.join(failures)})"
     lines = [
         f"# Track model evaluation, {nytime.to_new_york(generated_at).date().isoformat()}",
         "",
@@ -247,6 +287,8 @@ def render_report(evaluation: Evaluation, generated_at: datetime) -> str:
         lines.append(
             f"| Stub's first prediction, top-1 | {_percent(evaluation.stub.top1)} of {evaluation.stub.rows} rows |"
         )
+    if evaluation.current is not None:
+        lines.append(f"| Current model.json, re-scored, top-1 | {_percent(evaluation.current.top1)} |")
     lines += ["", f"Export gate: **{gate}**.", ""]
     if evaluation.notes:
         lines += ["## Notes", ""] + [f"- {note}" for note in evaluation.notes] + [""]

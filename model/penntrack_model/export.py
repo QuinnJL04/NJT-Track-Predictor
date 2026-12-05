@@ -19,6 +19,7 @@ from penntrack_model.model import ALPHA, BackoffModel
 
 MODEL_NAME = "backoff-v1"
 SCHEMA = 1
+PLACEHOLDER_SCHEMA = 0  # the committed src/lib/predict/model.json before the first retrain
 MAX_MODEL_BYTES = 500_000  # "under 500 KB"
 GOLDEN_SAMPLES = 50
 GOLDEN_SEED = 7
@@ -94,18 +95,19 @@ def export(
     trained_at: datetime,
     report_dir: Path | None = None,
     observations: list[Observation] | None = None,
+    current_model: BackoffModel | None = None,
 ) -> ExportResult:
-    """Evaluate, check the gate, refit on all labels and write the files.
+    """Evaluate, check the gates, refit on all labels and write the files.
 
-    Raises NotEnoughData (fewer than 14 operating days) or ExportRefused.
+    With `current_model`, the new model must also reach the current model's top-1 minus
+    0.02 on the same test week. Raises NotEnoughData (fewer than 14 operating days) or
+    ExportRefused.
     """
-    evaluation = evaluate(labels, observations)
+    evaluation = evaluate(labels, observations, current_model)
     report_path = write_report(evaluation, report_dir, trained_at) if report_dir else None
-    if not evaluation.beats_baseline:
-        raise ExportRefused(
-            f"top-1 {evaluation.metrics.top1:.4f} does not beat the baseline "
-            f"{evaluation.metrics.baseline_top1:.4f}; nothing exported"
-        )
+    failures = evaluation.gate_failures()
+    if failures:
+        raise ExportRefused(f"{'; '.join(failures)}; nothing exported")
 
     model = BackoffModel.fit(examples(labels), alpha=ALPHA)  # refit on all data
     model_text = to_json_text(build_model_document(model, labels, evaluation, trained_at))
@@ -124,3 +126,11 @@ def export(
 def load_model(path: Path) -> BackoffModel:
     """Read a model.json written by export()."""
     return BackoffModel.from_json(json.loads(path.read_text(encoding="utf-8")))
+
+
+def load_current_model(path: Path) -> BackoffModel | None:
+    """The model in the app's model.json, or None while it is the placeholder { "schema": 0 }."""
+    document = json.loads(path.read_text(encoding="utf-8"))
+    if document.get("schema") == PLACEHOLDER_SCHEMA:
+        return None
+    return BackoffModel.from_json(document)  # raises on a schema it does not know
