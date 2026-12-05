@@ -3,6 +3,7 @@ import { join } from 'node:path';
 import { PGlite } from '@electric-sql/pglite';
 import { beforeAll, describe, expect, it } from 'vitest';
 import type { Departure } from '@/lib/types';
+import { PREDICTION_MODEL } from '@/lib/predict/model';
 import {
 	csvCell,
 	exportCsv,
@@ -119,7 +120,7 @@ describe('exportCsv (in-memory Postgres)', () => {
 		const [, row] = lines('observations.csv');
 		expect(row).toBe(
 			'7863,2026-12-05,Northeast Corrdr,#F7505E,Trenton ✈,2026-12-05T22:58:00Z,' +
-				'2026-12-05T22:11:00Z,2026-12-05T22:11:00Z,"[{""p"": 0.6, ""track"": ""3""}]",stub,' +
+				`2026-12-05T22:11:00Z,2026-12-05T22:11:00Z,"[{""p"": 0.6, ""track"": ""3""}]",${PREDICTION_MODEL},` +
 				',,,on_time,'
 		);
 	});

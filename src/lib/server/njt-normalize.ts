@@ -1,7 +1,7 @@
 import type { BoardSnapshot, Departure } from '@/lib/types';
 import { decodeEntities, fallbackLineColor, lineCodeFor } from '@/lib/lines';
 import { departureDateCompact, fromNyWallClock } from '@/lib/time';
-import { predictTrack } from '@/lib/predict/stub';
+import { predictTrack } from '@/lib/predict/model';
 
 // Pure mapping from the RailData getTrainSchedule response to our contract.
 // Kept apart from njt.ts so it can be tested without env vars or network.

@@ -3,8 +3,10 @@
 NJ Transit departures from New York Penn Station, with the track: posted when NJT has
 announced it, predicted when it hasn't. One screen, built for a phone.
 
-Next.js 16 (App Router) + React + TypeScript, deployed to Vercel. The predictor is a
-deterministic stub (`src/lib/predict/stub.ts`) until the real model exists.
+Next.js 16 (App Router) + React + TypeScript, deployed to Vercel. Predictions come from a
+model trained on recorded tracks (`model/`, loaded by `src/lib/predict/model.ts`); until the
+first training run commits `src/lib/predict/model.json`, a deterministic stub
+(`src/lib/predict/stub.ts`) stands in.
 
 ## Develop
 
@@ -37,7 +39,8 @@ suite in `e2e/` against the mock dev server, in Chromium at phone (390×844) and
 | ------------------------------------ | ---------------------------------------------------------------------- |
 | `src/lib/types.ts`                   | The data contract: `Departure`, `TrackInfo`, `BoardSnapshot`           |
 | `src/lib/time.ts`                    | All New York time: departure date, operating day, hour, DST            |
-| `src/lib/lines.ts`                   | `lineCodeFor` (one line code for every spelling), fallback colors      |
+| `src/lib/lines.ts`                   | `lineCodeFor` (one line code for every spelling), `destKey`, colors    |
+| `src/lib/predict/model.ts`           | Track prediction from `model.json` (server only); stub until trained   |
 | `src/app/page.tsx`                   | Server Component: static shell, then streams in the first board        |
 | `src/components/Board.tsx`           | Client Component: the interactive screen (window, banners, pulses)     |
 | `src/components/TrackBadge.tsx`      | Posted (solid) vs predicted (dashed "likely") track badge              |
