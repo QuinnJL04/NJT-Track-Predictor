@@ -2,8 +2,8 @@
 // twin in penntrack_model/time.py; keep the two in step.
 
 const ZONE = 'America/New_York';
-/** Trains before 03:00 belong to the previous operating day. */
-const OPERATING_DAY_STARTS_AT = 3;
+/** The operating day is the New York date three hours earlier (spec §3.1). */
+const OPERATING_DAY_OFFSET_MS = 3 * 60 * 60 * 1000;
 
 const parts = new Intl.DateTimeFormat('en-US', {
 	timeZone: ZONE,
@@ -77,15 +77,13 @@ export function nyHour(t: number | string): number {
 }
 
 /**
- * The operating day (YYYY-MM-DD): the New York date, except that 00:00–02:59 on the wall
- * clock belongs to the previous day. Keys caches, call budgets and the model's day type.
+ * The operating day (YYYY-MM-DD): the New York date of the instant three hours earlier, so
+ * trains from 00:00 to 02:59 normally belong to the previous day. On DST change days the
+ * boundary moves by an hour; Python's penntrack_model/time.py computes it the same way.
+ * Keys caches, the per-purpose call shares and the model's day type.
  */
 export function operatingDay(t: number | string): string {
-	const w = nyWallClock(toMs(t));
-	if (w.hour >= OPERATING_DAY_STARTS_AT) return isoDate(w.year, w.month, w.day);
-	// Noon on the calendar day before is never near a DST change.
-	const prev = new Date(Date.UTC(w.year, w.month - 1, w.day - 1, 12));
-	return isoDate(prev.getUTCFullYear(), prev.getUTCMonth() + 1, prev.getUTCDate());
+	return nyDate(toMs(t) - OPERATING_DAY_OFFSET_MS);
 }
 
 /** weekday / saturday / sunday for an operating day (YYYY-MM-DD). */

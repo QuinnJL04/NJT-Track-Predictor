@@ -70,15 +70,16 @@ describe('operatingDay', () => {
 		expect(operatingDay('2026-12-01T05:30:00Z')).toBe('2026-11-30'); // 12:30 AM Dec 1
 	});
 
-	it('follows the New York wall clock on DST days', () => {
-		// Fall back, Nov 1 2026: 1 AM happens twice, both belong to Oct 31.
+	it('subtracts three hours from the instant on DST days', () => {
+		// Fall back, Nov 1 2026: the day starts at 2:00 EST (three hours earlier is midnight EDT).
 		expect(operatingDay('2026-11-01T05:30:00Z')).toBe('2026-10-31'); // 1:30 EDT
 		expect(operatingDay('2026-11-01T06:30:00Z')).toBe('2026-10-31'); // 1:30 EST
-		expect(operatingDay('2026-11-01T07:30:00Z')).toBe('2026-10-31'); // 2:30 EST
+		expect(operatingDay('2026-11-01T07:30:00Z')).toBe('2026-11-01'); // 2:30 EST
 		expect(operatingDay('2026-11-01T08:00:00Z')).toBe('2026-11-01'); // 3:00 EST
-		// Spring forward, Mar 14 2027: 2 AM never happens; 3:00 EDT starts the day.
+		// Spring forward, Mar 14 2027: the day starts at 4:00 EDT (three hours earlier is midnight EST).
 		expect(operatingDay('2027-03-14T06:59:00Z')).toBe('2027-03-13'); // 1:59 EST
-		expect(operatingDay('2027-03-14T07:00:00Z')).toBe('2027-03-14'); // 3:00 EDT
+		expect(operatingDay('2027-03-14T07:00:00Z')).toBe('2027-03-13'); // 3:00 EDT
+		expect(operatingDay('2027-03-14T08:00:00Z')).toBe('2027-03-14'); // 4:00 EDT
 	});
 
 	it('takes ISO strings and epoch ms alike', () => {
