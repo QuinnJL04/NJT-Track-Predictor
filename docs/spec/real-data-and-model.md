@@ -39,9 +39,12 @@ Tracks on the 54 labeled rows: 1–4 make up 43; the others were 7, 8, 9, 10, 12
   (`YYYY-MM-DD`). It's part of `Departure.id` (already `<train>-<YYYYMMDD>`), the label key,
   the observation key and the merge key. Two rows are the same train only if
   `trainNumber` **and** departure date match.
-- **Operating day**: the New York calendar date of _(time − 3 hours)_. Trains from 00:00
-  to 02:59 belong to the previous operating day. Used for cache keys, call budgets and
-  the model's `daytype` feature. A Saturday-night 12:05 AM train is "saturday".
+- **Operating day**: subtract 3 hours from the instant (UTC), then take the New York
+  calendar date. Normally trains from 00:00 to 02:59 belong to the previous operating day.
+  On DST change days the boundary moves by an hour (2026-03-08: 03:00–03:59 count as
+  Saturday; 2026-11-01: 02:00–02:59 count as Sunday); `tests/fixtures/model/keys.json`
+  pins both. Used for cache keys, call budgets and the model's `daytype` feature. A
+  Saturday-night 12:05 AM train is "saturday".
 - All New York conversions go through one helper per language:
   `src/lib/time.ts` (TS) and `penntrack_model/time.py` (Python, `zoneinfo` + `tzdata`).
 
@@ -185,14 +188,12 @@ model/
 
 **Levels**, most specific first. Each key joins parts with `|`:
 
-| #   | Level    | Key example       |
-| --- | -------- | ----------------- |
-| 1   | `train   | daytype`          | `6933 | saturday` |
-| 2   | `train`  | `6933`            |
-| 3   | `line    | dest              | hour  | daytype`  | `ME | dover | 17  | saturday` |
-| 4   | `line    | hourblock`        | `ME   | 5`        |
-| 5   | `line`   | `ME`              |
-| 6   | `global` | `` (empty string) |
+1. `train|daytype`, e.g. `6933|saturday`
+2. `train`, e.g. `6933`
+3. `line|dest|hour|daytype`, e.g. `ME|dover|17|saturday` (hour has no leading zero)
+4. `line|hourblock`, e.g. `ME|5`
+5. `line`, e.g. `ME`
+6. `global`: the key is the empty string
 
 **Prediction** (normative; TS and Python implement it exactly):
 
