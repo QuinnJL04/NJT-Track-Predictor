@@ -1,5 +1,6 @@
 import type { BoardSnapshot, Departure } from '@/lib/types';
 import { departureDate } from '@/lib/time';
+import { PREDICTION_MODEL } from '@/lib/predict/model';
 
 // Turns board snapshots into training rows (migrations/001_track_observations.sql).
 // Pure apart from the injected Db, so it can be tested against an in-memory Postgres.
@@ -8,9 +9,6 @@ import { departureDate } from '@/lib/time';
 export interface Db {
 	query(text: string, params: unknown[]): Promise<unknown[]>;
 }
-
-/** Recorded with each prediction so later models can be told apart from the stub. */
-export const PREDICTION_MODEL = 'stub';
 
 export type ObservationRow = {
 	train_number: string;
@@ -44,7 +42,7 @@ export function toRow(d: Departure, fetchedAt: string): ObservationRow {
 		first_seen_at: fetchedAt,
 		last_seen_at: fetchedAt,
 		first_prediction: prediction,
-		prediction_model: prediction ? PREDICTION_MODEL : null,
+		prediction_model: prediction ? PREDICTION_MODEL : null, // "<model>@<trainedAt>" or "stub"
 		first_posted_track: posted,
 		track_posted_at: posted ? fetchedAt : null,
 		posted_track: posted,

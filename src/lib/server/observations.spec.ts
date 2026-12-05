@@ -3,6 +3,7 @@ import { join } from 'node:path';
 import { PGlite } from '@electric-sql/pglite';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { BoardSnapshot, Departure, TrackInfo } from '@/lib/types';
+import { PREDICTION_MODEL } from '@/lib/predict/model';
 import { logSnapshot, toRow, upsertQuery, type Db } from './observations';
 
 const MIGRATION = readFileSync(
@@ -52,7 +53,7 @@ describe('toRow', () => {
 			first_seen_at: '2026-10-30T23:20:00.000Z',
 			last_seen_at: '2026-10-30T23:20:00.000Z',
 			first_prediction: PREDICTED.tracks,
-			prediction_model: 'stub',
+			prediction_model: PREDICTION_MODEL,
 			first_posted_track: null,
 			track_posted_at: null,
 			posted_track: null,
@@ -182,7 +183,7 @@ describe('logSnapshot (in-memory Postgres)', () => {
 				first_seen_at: at(t1),
 				last_seen_at: at(t4),
 				first_prediction: PREDICTED.tracks,
-				prediction_model: 'stub',
+				prediction_model: PREDICTION_MODEL,
 				first_posted_track: '5',
 				track_posted_at: at(t3),
 				posted_track: '6',

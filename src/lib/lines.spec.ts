@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { decodeEntities, fallbackLineColor, lineCodeFor } from './lines';
+import { decodeEntities, destKey, fallbackLineColor, lineCodeFor } from './lines';
 
 const FIXTURES = join(import.meta.dirname, '../../tests/fixtures');
 const load = <T>(name: string) => JSON.parse(readFileSync(join(FIXTURES, name), 'utf8')) as T;
@@ -65,6 +65,30 @@ describe('decodeEntities', () => {
 		expect(decodeEntities('Trenton -SEC &#9992')).toBe('Trenton -SEC ✈');
 		expect(decodeEntities('M&amp;E')).toBe('M&E');
 		expect(decodeEntities('a &lt; b')).toBe('a &lt; b');
+	});
+});
+
+describe('destKey', () => {
+	it('turns the spec example into a plain key', () => {
+		expect(destKey('Trenton -SEC &#9992')).toBe('trenton');
+	});
+
+	it('drops ✈ with or without the emoji selector, and the -sec token', () => {
+		expect(destKey('Trenton -SEC ✈️')).toBe('trenton');
+		expect(destKey('Trenton -SEC✈')).toBe('trenton');
+		expect(destKey('Long Branch -SEC &#9992;')).toBe('long branch');
+	});
+
+	it('keeps -sec when it is glued to a word, and other entities as they are', () => {
+		expect(destKey('Rahway-SEC')).toBe('rahway-sec');
+		expect(destKey('A &lt; B')).toBe('a &lt; b');
+		expect(destKey('Summit &amp; Points West')).toBe('summit & points west');
+	});
+
+	it('collapses whitespace and can be empty', () => {
+		expect(destKey('  Trenton   -SEC  ')).toBe('trenton');
+		expect(destKey('-SEC')).toBe('');
+		expect(destKey('')).toBe('');
 	});
 });
 
