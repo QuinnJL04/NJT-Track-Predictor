@@ -16,6 +16,12 @@ next-env.d.ts
 # Training data exports (npm run data:export)
 /data
 
+# Python (model/)
+.venv/
+__pycache__/
+*.egg-info/
+.pytest_cache/
+
 # OS
 .DS_Store
 Thumbs.db
