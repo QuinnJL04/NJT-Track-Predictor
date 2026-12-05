@@ -1,0 +1,21 @@
+[build-system]
+requires = ["setuptools>=64"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "penntrack-model"
+version = "0.1.0"
+description = "Learns which track NJ Transit trains leave New York Penn from, and exports model.json for the Penn Track app."
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = ["tzdata"]
+
+[project.optional-dependencies]
+db = ["psycopg[binary]>=3.1"]
+dev = ["pytest>=7"]
+
+[tool.setuptools]
+packages = ["penntrack_model"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

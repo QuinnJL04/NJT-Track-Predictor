@@ -1,0 +1,1102 @@
+[
+	{
+		"input": {
+			"trainNumber": "3811",
+			"line": "Northeast Corridor Line",
+			"destination": "Trenton &#9992",
+			"departsAt": "2026-11-03T12:25:00.000Z"
+		},
+		"expected": [
+			{
+				"track": "2",
+				"p": 0.89
+			},
+			{
+				"track": "14",
+				"p": 0.05
+			},
+			{
+				"track": "11",
+				"p": 0.05
+			}
+		]
+	},
+	{
+		"input": {
+			"trainNumber": "3835",
+			"line": "Northeast Corridor Line",
+			"destination": "Jersey Ave. -SEC &#9992",
+			"departsAt": "2026-11-03T18:35:00.000Z"
+		},
+		"expected": [
+			{
+				"track": "2",
+				"p": 0.94
+			},
+			{
+				"track": "3",
+				"p": 0.05
+			},
+			{
+				"track": "1",
+				"p": 0.0
+			}
+		]
+	},
+	{
+		"input": {
+			"trainNumber": "6319",
+			"line": "Morris & Essex Line",
+			"destination": "Hackettstown -SEC",
+			"departsAt": "2026-11-03T19:55:00.000Z"
+		},
+		"expected": [
+			{
+				"track": "9",
+				"p": 0.73
+			},
+			{
+				"track": "12",
+				"p": 0.21
+			},
+			{
+				"track": "7",
+				"p": 0.05
+			}
+		]
+	},
+	{
+		"input": {
+			"trainNumber": "6323",
+			"line": "Morris & Essex Line",
+			"destination": "Hackettstown -SEC",
+			"departsAt": "2026-11-03T21:15:00.000Z"
+		},
+		"expected": [
+			{
+				"track": "8",
+				"p": 0.78
+			},
+			{
+				"track": "10",
+				"p": 0.1
+			},
+			{
+				"track": "9",
+				"p": 0.05
+			}
+		]
+	},
+	{
+		"input": {
+			"trainNumber": "6335",
+			"line": "Morris & Essex Line",
+			"destination": "Hackettstown -SEC",
+			"departsAt": "2026-11-04T00:19:00.000Z"
+		},
+		"expected": [
+			{
+				"track": "10",
+				"p": 0.74
+			},
+			{
+				"track": "9",
+				"p": 0.1
+			},
+			{
+				"track": "8",
+				"p": 0.05
+			}
+		]
+	},
+	{
+		"input": {
+			"trainNumber": "3865",
+			"line": "Northeast Corridor Line",
+			"destination": "Jersey Ave. -SEC &#9992",
+			"departsAt": "2026-11-04T00:42:00.000Z"
+		},
+		"expected": [
+			{
+				"track": "3",
+				"p": 0.62
+			},
+			{
+				"track": "4",
+				"p": 0.15
+			},
+			{
+				"track": "1",
+				"p": 0.11
+			}
+		]
+	},
+	{
+		"input": {
+			"trainNumber": "3873",
+			"line": "Northeast Corridor Line",
+			"destination": "Trenton &#9992",
+			"departsAt": "2026-11-04T02:24:00.000Z"
+		},
+		"expected": [
+			{
+				"track": "1",
+				"p": 0.89
+			},
+			{
+				"track": "2",
+				"p": 0.05
+			},
+			{
+				"track": "4",
+				"p": 0.05
+			}
+		]
+	},
+	{
+		"input": {
+			"trainNumber": "3803",
+			"line": "Northeast Corridor Line",
+			"destination": "Trenton -SEC &#9992",
+			"departsAt": "2026-11-04T10:56:00.000Z"
+		},
+		"expected": [
+			{
+				"track": "3",
+				"p": 0.78
+			},
+			{
+				"track": "2",
+				"p": 0.1
+			},
+			{
+				"track": "1",
+				"p": 0.05
+			}
+		]
+	},
+	{
+		"input": {
+			"trainNumber": "6507",
+			"line": "Gladstone Branch",
+			"destination": "Gladstone -SEC",
+			"departsAt": "2026-11-04T13:00:00.000Z"
+		},
+		"expected": [
+			{
+				"track": "14",
+				"p": 0.89
+			},
+			{
+				"track": "13",
+				"p": 0.09
+			},
+			{
+				"track": "8",
+				"p": 0.0
+			}
+		]
+	},
+	{
+		"input": {
+			"trainNumber": "3851",
+			"line": "Northeast Corridor Line",
+			"destination": "Rahway -SEC",
+			"departsAt": "2026-11-04T22:04:00.000Z"
+		},
+		"expected": [
+			{
+				"track": "1",
+				"p": 0.84
+			},
+			{
+				"track": "4",
+				"p": 0.05
+			},
+			{
+				"track": "3",
+				"p": 0.05
+			}
+		]
+	},
+	{
+		"input": {
+			"trainNumber": "6533",
+			"line": "Gladstone Branch",
+			"destination": "Gladstone -SEC",
+			"departsAt": "2026-11-04T23:41:00.000Z"
+		},
+		"expected": [
+			{
+				"track": "14",
+				"p": 0.83
+			},
+			{
+				"track": "2",
+				"p": 0.1
+			},
+			{
+				"track": "12",
+				"p": 0.05
+			}
+		]
+	},
+	{
+		"input": {
+			"trainNumber": "6339",
+			"line": "Morris & Essex Line",
+			"destination": "Dover -SEC",
+			"departsAt": "2026-11-05T01:31:00.000Z"
+		},
+		"expected": [
+			{
+				"track": "12",
+				"p": 0.73
+			},
+			{
+				"track": "9",
+				"p": 0.21
+			},
+			{
+				"track": "14",
+				"p": 0.05
+			}
+		]
+	},
+	{
+		"input": {
+			"trainNumber": "3201",
+			"line": "North Jersey Coast Line",
+			"destination": "Bay Head -SEC &#9992",
+			"departsAt": "2026-11-05T10:24:00.000Z"
+		},
+		"expected": [
+			{
+				"track": "4",
+				"p": 0.73
+			},
+			{
+				"track": "2",
+				"p": 0.15
+			},
+			{
+				"track": "3",
+				"p": 0.1
+			}
+		]
+	},
+	{
+		"input": {
+			"trainNumber": "6325",
+			"line": "Morris & Essex Line",
+			"destination": "Dover -SEC",
+			"departsAt": "2026-11-05T21:14:00.000Z"
+		},
+		"expected": [
+			{
+				"track": "9",
+				"p": 0.78
+			},
+			{
+				"track": "8",
+				"p": 0.1
+			},
+			{
+				"track": "3",
+				"p": 0.1
+			}
+		]
+	},
+	{
+		"input": {
+			"trainNumber": "6231",
+			"line": "Montclair-Boonton Line",
+			"destination": "Little Falls -SEC",
+			"departsAt": "2026-11-05T23:16:00.000Z"
+		},
+		"expected": [
+			{
+				"track": "13",
+				"p": 0.89
+			},
+			{
+				"track": "7",
+				"p": 0.05
+			},
+			{
+				"track": "11",
+				"p": 0.04
+			}
+		]
+	},
+	{
+		"input": {
+			"trainNumber": "6245",
+			"line": "Montclair-Boonton Line",
+			"destination": "Little Falls -SEC",
+			"departsAt": "2026-11-06T04:09:00.000Z"
+		},
+		"expected": [
+			{
+				"track": "9",
+				"p": 0.68
+			},
+			{
+				"track": "13",
+				"p": 0.21
+			},
+			{
+				"track": "7",
+				"p": 0.05
+			}
+		]
+	},
+	{
+		"input": {
+			"trainNumber": "3209",
+			"line": "North Jersey Coast Line",
+			"destination": "Rahway &#9992",
+			"departsAt": "2026-11-06T14:52:00.000Z"
+		},
+		"expected": [
+			{
+				"track": "2",
+				"p": 0.84
+			},
+			{
+				"track": "4",
+				"p": 0.05
+			},
+			{
+				"track": "3",
+				"p": 0.04
+			}
+		]
+	},
+	{
+		"input": {
+			"trainNumber": "6519",
+			"line": "Gladstone Branch",
+			"destination": "Gladstone -SEC",
+			"departsAt": "2026-11-06T19:38:00.000Z"
+		},
+		"expected": [
+			{
+				"track": "14",
+				"p": 0.89
+			},
+			{
+				"track": "13",
+				"p": 0.05
+			},
+			{
+				"track": "7",
+				"p": 0.05
+			}
+		]
+	},
+	{
+		"input": {
+			"trainNumber": "6715",
+			"line": "Gladstone Branch",
+			"destination": "Gladstone -SEC",
+			"departsAt": "2026-11-08T01:30:00.000Z"
+		},
+		"expected": [
+			{
+				"track": "13",
+				"p": 0.64
+			},
+			{
+				"track": "2",
+				"p": 0.24
+			},
+			{
+				"track": "10",
+				"p": 0.05
+			}
+		]
+	},
+	{
+		"input": {
+			"trainNumber": "6227",
+			"line": "Montclair-Boonton Line",
+			"destination": "Little Falls -SEC",
+			"departsAt": "2026-11-09T22:05:00.000Z"
+		},
+		"expected": [
+			{
+				"track": "13",
+				"p": 0.94
+			},
+			{
+				"track": "7",
+				"p": 0.05
+			},
+			{
+				"track": "9",
+				"p": 0.0
+			}
+		]
+	},
+	{
+		"input": {
+			"trainNumber": "3865",
+			"line": "Northeast Corridor Line",
+			"destination": "Jersey Ave. -SEC &#9992",
+			"departsAt": "2026-11-10T00:42:00.000Z"
+		},
+		"expected": [
+			{
+				"track": "3",
+				"p": 0.62
+			},
+			{
+				"track": "4",
+				"p": 0.15
+			},
+			{
+				"track": "1",
+				"p": 0.11
+			}
+		]
+	},
+	{
+		"input": {
+			"trainNumber": "3871",
+			"line": "Northeast Corridor Line",
+			"destination": "Trenton &#9992",
+			"departsAt": "2026-11-10T01:59:00.000Z"
+		},
+		"expected": [
+			{
+				"track": "2",
+				"p": 0.83
+			},
+			{
+				"track": "3",
+				"p": 0.05
+			},
+			{
+				"track": "9",
+				"p": 0.05
+			}
+		]
+	},
+	{
+		"input": {
+			"trainNumber": "6515",
+			"line": "Gladstone Branch",
+			"destination": "Gladstone -SEC",
+			"departsAt": "2026-11-10T17:35:00.000Z"
+		},
+		"expected": [
+			{
+				"track": "14",
+				"p": 0.73
+			},
+			{
+				"track": "13",
+				"p": 0.26
+			},
+			{
+				"track": "12",
+				"p": 0.0
+			}
+		]
+	},
+	{
+		"input": {
+			"trainNumber": "3239",
+			"line": "North Jersey Coast Line",
+			"destination": "Rahway &#9992",
+			"departsAt": "2026-11-12T01:38:00.000Z"
+		},
+		"expected": [
+			{
+				"track": "3",
+				"p": 0.78
+			},
+			{
+				"track": "2",
+				"p": 0.05
+			},
+			{
+				"track": "4",
+				"p": 0.05
+			}
+		]
+	},
+	{
+		"input": {
+			"trainNumber": "3831",
+			"line": "Northeast Corridor Line",
+			"destination": "Rahway -SEC",
+			"departsAt": "2026-11-12T17:56:00.000Z"
+		},
+		"expected": [
+			{
+				"track": "1",
+				"p": 0.69
+			},
+			{
+				"track": "2",
+				"p": 0.14
+			},
+			{
+				"track": "3",
+				"p": 0.1
+			}
+		]
+	},
+	{
+		"input": {
+			"trainNumber": "6239",
+			"line": "Montclair-Boonton Line",
+			"destination": "Little Falls -SEC",
+			"departsAt": "2026-11-13T01:48:00.000Z"
+		},
+		"expected": [
+			{
+				"track": "13",
+				"p": 0.79
+			},
+			{
+				"track": "7",
+				"p": 0.15
+			},
+			{
+				"track": "4",
+				"p": 0.04
+			}
+		]
+	},
+	{
+		"input": {
+			"trainNumber": "6249",
+			"line": "Montclair-Boonton Line",
+			"destination": "Little Falls -SEC",
+			"departsAt": "2026-11-14T06:40:00.000Z"
+		},
+		"expected": [
+			{
+				"track": "9",
+				"p": 0.68
+			},
+			{
+				"track": "13",
+				"p": 0.15
+			},
+			{
+				"track": "7",
+				"p": 0.05
+			}
+		]
+	},
+	{
+		"input": {
+			"trainNumber": "3813",
+			"line": "Northeast Corridor Line",
+			"destination": "Trenton -SEC &#9992",
+			"departsAt": "2026-11-16T13:46:00.000Z"
+		},
+		"expected": [
+			{
+				"track": "2",
+				"p": 0.84
+			},
+			{
+				"track": "3",
+				"p": 0.1
+			},
+			{
+				"track": "1",
+				"p": 0.05
+			}
+		]
+	},
+	{
+		"input": {
+			"trainNumber": "3211",
+			"line": "North Jersey Coast Line",
+			"destination": "Bay Head -SEC &#9992",
+			"departsAt": "2026-11-16T15:14:00.000Z"
+		},
+		"expected": [
+			{
+				"track": "2",
+				"p": 0.89
+			},
+			{
+				"track": "4",
+				"p": 0.05
+			},
+			{
+				"track": "7",
+				"p": 0.04
+			}
+		]
+	},
+	{
+		"input": {
+			"trainNumber": "6341",
+			"line": "Morris & Essex Line",
+			"destination": "Dover -SEC",
+			"departsAt": "2026-11-17T02:40:00.000Z"
+		},
+		"expected": [
+			{
+				"track": "12",
+				"p": 0.79
+			},
+			{
+				"track": "9",
+				"p": 0.2
+			},
+			{
+				"track": "14",
+				"p": 0.0
+			}
+		]
+	},
+	{
+		"input": {
+			"trainNumber": "6543",
+			"line": "Gladstone Branch",
+			"destination": "Gladstone -SEC",
+			"departsAt": "2026-11-17T03:23:00.000Z"
+		},
+		"expected": [
+			{
+				"track": "14",
+				"p": 0.84
+			},
+			{
+				"track": "4",
+				"p": 0.1
+			},
+			{
+				"track": "7",
+				"p": 0.05
+			}
+		]
+	},
+	{
+		"input": {
+			"trainNumber": "6301",
+			"line": "Morris & Essex Line",
+			"destination": "Hackettstown -SEC",
+			"departsAt": "2026-11-17T10:07:00.000Z"
+		},
+		"expected": [
+			{
+				"track": "9",
+				"p": 0.74
+			},
+			{
+				"track": "12",
+				"p": 0.15
+			},
+			{
+				"track": "14",
+				"p": 0.04
+			}
+		]
+	},
+	{
+		"input": {
+			"trainNumber": "6513",
+			"line": "Gladstone Branch",
+			"destination": "Gladstone -SEC",
+			"departsAt": "2026-11-17T16:39:00.000Z"
+		},
+		"expected": [
+			{
+				"track": "14",
+				"p": 0.84
+			},
+			{
+				"track": "13",
+				"p": 0.1
+			},
+			{
+				"track": "4",
+				"p": 0.04
+			}
+		]
+	},
+	{
+		"input": {
+			"trainNumber": "3843",
+			"line": "Northeast Corridor Line",
+			"destination": "Jersey Ave. -SEC &#9992",
+			"departsAt": "2026-11-19T20:44:00.000Z"
+		},
+		"expected": [
+			{
+				"track": "1",
+				"p": 0.72
+			},
+			{
+				"track": "2",
+				"p": 0.16
+			},
+			{
+				"track": "7",
+				"p": 0.05
+			}
+		]
+	},
+	{
+		"input": {
+			"trainNumber": "6313",
+			"line": "Morris & Essex Line",
+			"destination": "Dover -SEC",
+			"departsAt": "2026-11-20T16:01:00.000Z"
+		},
+		"expected": [
+			{
+				"track": "9",
+				"p": 0.74
+			},
+			{
+				"track": "12",
+				"p": 0.2
+			},
+			{
+				"track": "7",
+				"p": 0.04
+			}
+		]
+	},
+	{
+		"input": {
+			"trainNumber": "3837",
+			"line": "Northeast Corridor Line",
+			"destination": "Jersey Ave. -SEC &#9992",
+			"departsAt": "2026-11-20T19:53:00.000Z"
+		},
+		"expected": [
+			{
+				"track": "1",
+				"p": 0.94
+			},
+			{
+				"track": "8",
+				"p": 0.04
+			},
+			{
+				"track": "2",
+				"p": 0.0
+			}
+		]
+	},
+	{
+		"input": {
+			"trainNumber": "6335",
+			"line": "Morris & Essex Line",
+			"destination": "Hackettstown -SEC",
+			"departsAt": "2026-11-21T00:19:00.000Z"
+		},
+		"expected": [
+			{
+				"track": "10",
+				"p": 0.74
+			},
+			{
+				"track": "9",
+				"p": 0.1
+			},
+			{
+				"track": "8",
+				"p": 0.05
+			}
+		]
+	},
+	{
+		"input": {
+			"trainNumber": "6543",
+			"line": "Gladstone Branch",
+			"destination": "Gladstone -SEC",
+			"departsAt": "2026-11-21T03:23:00.000Z"
+		},
+		"expected": [
+			{
+				"track": "14",
+				"p": 0.84
+			},
+			{
+				"track": "4",
+				"p": 0.1
+			},
+			{
+				"track": "7",
+				"p": 0.05
+			}
+		]
+	},
+	{
+		"input": {
+			"trainNumber": "3247",
+			"line": "North Jersey Coast Line",
+			"destination": "Long Branch -SEC &#9992",
+			"departsAt": "2026-11-21T05:19:00.000Z"
+		},
+		"expected": [
+			{
+				"track": "4",
+				"p": 0.84
+			},
+			{
+				"track": "2",
+				"p": 0.09
+			},
+			{
+				"track": "3",
+				"p": 0.05
+			}
+		]
+	},
+	{
+		"input": {
+			"trainNumber": "7205",
+			"line": "North Jersey Coast Line",
+			"destination": "Rahway &#9992",
+			"departsAt": "2026-11-21T15:26:00.000Z"
+		},
+		"expected": [
+			{
+				"track": "2",
+				"p": 0.98
+			},
+			{
+				"track": "4",
+				"p": 0.01
+			},
+			{
+				"track": "3",
+				"p": 0.0
+			}
+		]
+	},
+	{
+		"input": {
+			"trainNumber": "6715",
+			"line": "Gladstone Branch",
+			"destination": "Gladstone -SEC",
+			"departsAt": "2026-11-22T01:30:00.000Z"
+		},
+		"expected": [
+			{
+				"track": "13",
+				"p": 0.64
+			},
+			{
+				"track": "2",
+				"p": 0.24
+			},
+			{
+				"track": "10",
+				"p": 0.05
+			}
+		]
+	},
+	{
+		"input": {
+			"trainNumber": "6915",
+			"line": "Morris & Essex Line",
+			"destination": "Hackettstown -SEC",
+			"departsAt": "2026-11-22T01:44:00.000Z"
+		},
+		"expected": [
+			{
+				"track": "12",
+				"p": 0.92
+			},
+			{
+				"track": "9",
+				"p": 0.04
+			},
+			{
+				"track": "8",
+				"p": 0.01
+			}
+		]
+	},
+	{
+		"input": {
+			"trainNumber": "6907",
+			"line": "Morris & Essex Line",
+			"destination": "Dover -SEC",
+			"departsAt": "2026-11-22T17:40:00.000Z"
+		},
+		"expected": [
+			{
+				"track": "12",
+				"p": 0.96
+			},
+			{
+				"track": "9",
+				"p": 0.03
+			},
+			{
+				"track": "7",
+				"p": 0.0
+			}
+		]
+	},
+	{
+		"input": {
+			"trainNumber": "7831",
+			"line": "Northeast Corridor Line",
+			"destination": "Rahway -SEC",
+			"departsAt": "2026-11-23T01:24:00.000Z"
+		},
+		"expected": [
+			{
+				"track": "3",
+				"p": 0.7
+			},
+			{
+				"track": "4",
+				"p": 0.22
+			},
+			{
+				"track": "2",
+				"p": 0.05
+			}
+		]
+	},
+	{
+		"input": {
+			"trainNumber": "6417",
+			"line": "Montclair-Boonton Line",
+			"destination": "Little Falls -SEC",
+			"departsAt": "2026-11-23T03:17:00.000Z"
+		},
+		"expected": [
+			{
+				"track": "9",
+				"p": 0.71
+			},
+			{
+				"track": "12",
+				"p": 0.2
+			},
+			{
+				"track": "3",
+				"p": 0.04
+			}
+		]
+	},
+	{
+		"input": {
+			"trainNumber": "6501",
+			"line": "Gladstone Branch",
+			"destination": "Gladstone -SEC",
+			"departsAt": "2026-11-23T10:01:00.000Z"
+		},
+		"expected": [
+			{
+				"track": "14",
+				"p": 0.79
+			},
+			{
+				"track": "13",
+				"p": 0.15
+			},
+			{
+				"track": "2",
+				"p": 0.04
+			}
+		]
+	},
+	{
+		"input": {
+			"trainNumber": "3823",
+			"line": "Northeast Corridor Line",
+			"destination": "Rahway -SEC",
+			"departsAt": "2026-11-24T15:25:00.000Z"
+		},
+		"expected": [
+			{
+				"track": "3",
+				"p": 0.74
+			},
+			{
+				"track": "1",
+				"p": 0.15
+			},
+			{
+				"track": "2",
+				"p": 0.05
+			}
+		]
+	},
+	{
+		"input": {
+			"trainNumber": "3831",
+			"line": "Northeast Corridor Line",
+			"destination": "Rahway -SEC",
+			"departsAt": "2026-11-24T17:56:00.000Z"
+		},
+		"expected": [
+			{
+				"track": "1",
+				"p": 0.69
+			},
+			{
+				"track": "2",
+				"p": 0.14
+			},
+			{
+				"track": "3",
+				"p": 0.1
+			}
+		]
+	},
+	{
+		"input": {
+			"trainNumber": "6547",
+			"line": "Gladstone Branch",
+			"destination": "Gladstone -SEC",
+			"departsAt": "2026-11-25T05:01:00.000Z"
+		},
+		"expected": [
+			{
+				"track": "13",
+				"p": 0.94
+			},
+			{
+				"track": "8",
+				"p": 0.04
+			},
+			{
+				"track": "14",
+				"p": 0.0
+			}
+		]
+	},
+	{
+		"input": {
+			"trainNumber": "6241",
+			"line": "Montclair-Boonton Line",
+			"destination": "Little Falls -SEC",
+			"departsAt": "2026-11-26T02:47:00.000Z"
+		},
+		"expected": [
+			{
+				"track": "7",
+				"p": 0.63
+			},
+			{
+				"track": "9",
+				"p": 0.31
+			},
+			{
+				"track": "1",
+				"p": 0.05
+			}
+		]
+	}
+]
