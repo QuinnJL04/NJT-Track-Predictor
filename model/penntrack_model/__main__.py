@@ -13,7 +13,7 @@ from pathlib import Path
 from penntrack_model import data
 from penntrack_model import time as nytime
 from penntrack_model.evaluate import NotEnoughData, evaluate, examples, operating_days, write_report
-from penntrack_model.export import ExportRefused, export
+from penntrack_model.export import ExportRefused, export, load_current_model
 from penntrack_model.fixtures import write_fixtures
 from penntrack_model.keys import LEVELS
 from penntrack_model.model import BackoffModel
@@ -58,6 +58,23 @@ def add_time_option(parser: argparse.ArgumentParser) -> None:
     )
 
 
+def add_current_model_option(parser: argparse.ArgumentParser) -> None:
+    """--current-model, for the retrain gate (spec §4.6)."""
+    parser.add_argument(
+        "--current-model",
+        type=Path,
+        help="the app's model.json (e.g. src/lib/predict/model.json): re-score it on the same test week "
+        "and require the new top-1 to be at least its top-1 minus 0.02; ignored while it is the placeholder",
+    )
+
+
+def load_current(args: argparse.Namespace) -> BackoffModel | None:
+    """The model to compare against, if --current-model was given and is trained."""
+    if not args.current_model:
+        return None
+    return load_current_model(args.current_model)
+
+
 def load_labels(args: argparse.Namespace) -> list[data.Label]:
     """Labels from the chosen source."""
     if args.database_url:
@@ -100,14 +117,17 @@ def run_train(args: argparse.Namespace) -> int:
 def run_evaluate(args: argparse.Namespace) -> int:
     """Hold out the last 7 operating days, print metrics and write the report."""
     try:
-        evaluation = evaluate(load_labels(args), load_observations(args))
+        evaluation = evaluate(load_labels(args), load_observations(args), load_current(args))
     except NotEnoughData as error:
         print(f"Not enough data: {error}", file=sys.stderr)
         return EXIT_NOT_ENOUGH_DATA
     report = write_report(evaluation, args.report_dir, args.trained_at or now())
     m = evaluation.metrics
     print(f"top-1 {m.top1:.4f}  top-3 {m.top3:.4f}  log loss {m.log_loss:.4f}  baseline top-1 {m.baseline_top1:.4f}")
-    print(f"Export gate: {'passed' if evaluation.beats_baseline else 'failed'}")
+    if evaluation.current is not None:
+        print(f"current model.json top-1 on the same week: {evaluation.current.top1:.4f}")
+    failures = evaluation.gate_failures()
+    print(f"Export gate: {'passed' if not failures else 'failed: ' + '; '.join(failures)}")
     print(f"Report: {report}")
     return 0
 
@@ -121,6 +141,7 @@ def run_export(args: argparse.Namespace) -> int:
             args.trained_at or now(),
             report_dir=args.report_dir,
             observations=load_observations(args),
+            current_model=load_current(args),
         )
     except NotEnoughData as error:
         print(f"Not enough data: {error}", file=sys.stderr)
@@ -169,6 +190,7 @@ def build_parser() -> argparse.ArgumentParser:
     )
     add_input_options(evaluation)
     add_time_option(evaluation)
+    add_current_model_option(evaluation)
     evaluation.add_argument(
         "--report-dir", type=Path, default=DEFAULT_REPORT_DIR, help="where to write <date>.md (default: model/reports)"
     )
@@ -179,6 +201,7 @@ def build_parser() -> argparse.ArgumentParser:
     )
     add_input_options(export_parser)
     add_time_option(export_parser)
+    add_current_model_option(export_parser)
     export_parser.add_argument("--out-dir", type=Path, required=True, help="where to write model.json and golden.json")
     export_parser.add_argument(
         "--report-dir", type=Path, default=DEFAULT_REPORT_DIR, help="where to write <date>.md (default: model/reports)"

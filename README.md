@@ -138,6 +138,34 @@ write timestamps as ISO 8601 UTC with `Z`:
   is JSON text (`[{"p": 0.6, "track": "3"}]`). `last_status` is the app's normalized
   status (`on_time`, `delayed`, `boarding`, `cancelled`), not NJT's raw `STATUS` text.
 
+### Track model
+
+`model/` is a small Python package that learns track probabilities from `track_labels`
+and writes `src/lib/predict/model.json` (how it works: [`model/README.md`](model/README.md)).
+The app loads that file in `src/lib/predict/model.ts`; while it is the committed
+placeholder `{ "schema": 0 }`, predictions come from the stub.
+
+`.github/workflows/retrain.yml` retrains every Monday at 10:00 UTC (or on demand). It
+trains, evaluates on the last 7 operating days, re-scores the current model on the same
+week, and opens a PR with the new `model.json`, `golden.json` and report only if the new
+model beats the baseline and isn't more than 0.02 top-1 worse than the current one.
+
+Setup:
+
+1. Create a read-only Postgres role and store its URL as the repo secret
+   `DATABASE_URL_READONLY`:
+   ```sql
+   CREATE ROLE penntrack_readonly LOGIN PASSWORD '<generated>';
+   GRANT USAGE ON SCHEMA public TO penntrack_readonly;
+   GRANT SELECT ON track_observations, track_labels TO penntrack_readonly;
+   ```
+   [`docs/runbook.md`](docs/runbook.md) step 2 does this without printing the password.
+2. In the repo settings, allow GitHub Actions to create pull requests (Settings → Actions →
+   General → Workflow permissions).
+
+Runs with too little data (fewer than 14 operating days) or a refused export finish
+successfully and say why in the job summary.
+
 ## Real NJT data
 
 1. Register at <https://developer.njtransit.com> and accept the data access agreement.
