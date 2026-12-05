@@ -106,11 +106,13 @@ remove `✈` (U+2708) and U+FE0F, collapse whitespace, trim. `"Trenton -SEC &#99
   board-level stale notice keeps using the live `fetchedAt`.
 - **Cache and budget**, all in KV:
   - `njt:station-schedule:<operatingDay>`: the normalized day, TTL 30 h.
-  - `njt:station-schedule:calls:<operatingDay>`: an atomic counter for every
-    `getStationSchedule` request, token retries included.
+  - `njt:station-schedule:calls:<NY calendar date>`: an atomic counter for every
+    `getStationSchedule` request, token retries included. It counts by **calendar date**,
+    because NJT's limit is assumed to reset at midnight.
   - Board share: at most **2 attempts** per operating day, at least 2 h apart (lock key
-    `njt:station-schedule:board-lock`, TTL 2 h). Labels share: at most **2** (§4.3).
-    Absolute cap **4**, leaving 1 of NJT's 5 for manual captures.
+    `njt:station-schedule:board-lock`, TTL 2 h). Labels share: at most **2** per operating
+    day (§4.3). Absolute cap **4** per calendar date, leaving 1 of NJT's 5 for manual
+    captures. With the 23:20 and 01:50 label runs, no calendar date can exceed it.
   - When the KV store is in-memory (no Redis configured) **and** `NODE_ENV ===
 "production"`, schedule calls are refused, because a per-instance counter can't
     enforce a daily limit. Dev still works.
