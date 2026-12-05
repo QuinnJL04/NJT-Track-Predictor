@@ -6,6 +6,7 @@ import {
 	fromNyWallClock,
 	nyDate,
 	nyHour,
+	nyMinuteOfDay,
 	operatingDay
 } from './time';
 
@@ -53,6 +54,14 @@ describe('nyHour', () => {
 	it('skips 2 AM when the clocks spring forward', () => {
 		expect(nyHour('2027-03-14T06:59:00Z')).toBe(1); // 1:59 EST
 		expect(nyHour('2027-03-14T07:00:00Z')).toBe(3); // 3:00 EDT
+	});
+});
+
+describe('nyMinuteOfDay', () => {
+	it('counts minutes on the New York wall clock', () => {
+		expect(nyMinuteOfDay('2026-12-06T04:20:00Z')).toBe(23 * 60 + 20); // EST
+		expect(nyMinuteOfDay('2026-07-02T03:20:00Z')).toBe(23 * 60 + 20); // EDT
+		expect(nyMinuteOfDay('2026-12-06T05:00:00Z')).toBe(0);
 	});
 });
 
