@@ -89,6 +89,12 @@
 	color: var(--boarding-ink);
 }
 
+.scheduled {
+	font-size: 0.75rem;
+	font-weight: 600;
+	color: var(--muted);
+}
+
 .cancelled .hm,
 .cancelled .name {
 	color: var(--muted);

@@ -33,26 +33,27 @@ suite in `e2e/` against the mock dev server, in Chromium at phone (390×844) and
 
 ## How it fits together
 
-| Path                                | What                                                                |
-| ----------------------------------- | ------------------------------------------------------------------- |
-| `src/lib/types.ts`                  | The data contract: `Departure`, `TrackInfo`, `BoardSnapshot`        |
-| `src/lib/time.ts`                   | All New York time: departure date, operating day, hour, DST         |
-| `src/lib/lines.ts`                  | `lineCodeFor` (one line code for every spelling), fallback colors   |
-| `src/app/page.tsx`                  | Server Component: static shell, then streams in the first board     |
-| `src/components/Board.tsx`          | Client Component: the interactive screen (window, banners, pulses)  |
-| `src/components/TrackBadge.tsx`     | Posted (solid) vs predicted (dashed "likely") track badge           |
-| `src/lib/data/board.ts`             | Browser live updates: SSE with backoff → polling, tab-pausing       |
-| `src/lib/data/useBoard.ts`          | React hook wrapping `board.ts`                                      |
-| `src/lib/server/env.ts`             | Every server env var, read once; `server-only` keeps it off clients |
-| `src/lib/server/source.ts`          | Picks mock or NJT by `DATA_SOURCE`, shares one cached fetch         |
-| `src/lib/server/shared.ts`          | Cross-instance board cache, token lock, daily call budget           |
-| `src/lib/server/kv.ts`              | Key-value store: Upstash Redis, or in-memory when unconfigured      |
-| `src/lib/server/njt.ts`             | RailData client: token reuse and refresh, `getTrainSchedule`        |
-| `src/lib/server/njt-normalize.ts`   | NJT response → `Departure[]`                                        |
-| `src/app/api/board/route.ts`        | JSON snapshot (CDN-cached 15 s)                                     |
-| `src/app/api/board/stream/route.ts` | SSE: pushes a snapshot when it changes, closes itself at 55 s       |
-| `src/lib/server/observations.ts`    | Board snapshot → training rows, one upsert per snapshot             |
-| `src/app/api/cron/log/route.ts`     | Cron target: logs the current board (needs `CRON_SECRET`)           |
+| Path                                 | What                                                                   |
+| ------------------------------------ | ---------------------------------------------------------------------- |
+| `src/lib/types.ts`                   | The data contract: `Departure`, `TrackInfo`, `BoardSnapshot`           |
+| `src/lib/time.ts`                    | All New York time: departure date, operating day, hour, DST            |
+| `src/lib/lines.ts`                   | `lineCodeFor` (one line code for every spelling), fallback colors      |
+| `src/app/page.tsx`                   | Server Component: static shell, then streams in the first board        |
+| `src/components/Board.tsx`           | Client Component: the interactive screen (window, banners, pulses)     |
+| `src/components/TrackBadge.tsx`      | Posted (solid) vs predicted (dashed "likely") track badge              |
+| `src/lib/data/board.ts`              | Browser live updates: SSE with backoff → polling, tab-pausing          |
+| `src/lib/data/useBoard.ts`           | React hook wrapping `board.ts`                                         |
+| `src/lib/server/env.ts`              | Every server env var, read once; `server-only` keeps it off clients    |
+| `src/lib/server/source.ts`           | Picks mock or NJT by `DATA_SOURCE`, shares one cached fetch            |
+| `src/lib/server/shared.ts`           | Cross-instance board cache, token lock, daily call budget              |
+| `src/lib/server/kv.ts`               | Key-value store: Upstash Redis, or in-memory when unconfigured         |
+| `src/lib/server/njt.ts`              | RailData client: token reuse, `getTrainSchedule`, `getStationSchedule` |
+| `src/lib/server/njt-normalize.ts`    | NJT responses → `Departure[]` (live feed and day timetable)            |
+| `src/lib/server/station-schedule.ts` | Timetable cache, call budget and lock (5 calls a day at NJT)           |
+| `src/app/api/board/route.ts`         | JSON snapshot (CDN-cached 15 s)                                        |
+| `src/app/api/board/stream/route.ts`  | SSE: pushes a snapshot when it changes, closes itself at 55 s          |
+| `src/lib/server/observations.ts`     | Board snapshot → training rows, one upsert per snapshot                |
+| `src/app/api/cron/log/route.ts`      | Cron target: logs the current board (needs `CRON_SECRET`)              |
 
 Components are styled with CSS Modules (`*.module.css` next to each component; class
 names are scoped to that file). Colors are CSS variables in `src/app/globals.css`, redefined
@@ -147,11 +148,34 @@ Vercel, set up Upstash so instances share them:
 2. Set `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN` in the project's env vars.
    The Vercel integration may name them `KV_REST_API_URL` and `KV_REST_API_TOKEN`
    instead; either pair works. Don't use the read-only token.
-3. Redeploy. Keys are `njt:board`, `njt:token`, `njt:calls:YYYY-MM-DD` and their `:lock`s.
+3. Redeploy. Keys are `njt:board`, `njt:token`, `njt:calls:YYYY-MM-DD` and their `:lock`s,
+   plus the timetable keys under `njt:station-schedule:` (below).
 
 Each instance remembers the board locally until it's 20 s old, so Redis sees a few
 commands per instance per 20 s: roughly 25,000–30,000 a day for one busy instance, plus
 about 5,000 per extra one. Check that against the Upstash plan's command limit.
+
+### Full-day board
+
+`getTrainSchedule` returns the next 19 trains, Amtrak included: about 3 hours on a
+quiet evening, well under 1 hour at rush. To fill the 2 hr view, the board adds rows from
+`getStationSchedule`, which returns the whole day's timetable in one call:
+
+- The board is every live departure, plus timetable departures after `liveUntil` (the
+  latest scheduled time among all 19 live items) that aren't already listed. Timetable
+  rows inside the live window are dropped, so a train that left the live feed doesn't
+  come back. Timetable rows show a muted "Scheduled" label instead of a status, keep their
+  track badge, and take the live feed's color for their line.
+- NJT allows **5 `getStationSchedule` calls a day**. The normalized timetable is cached as
+  `njt:station-schedule:<operating day>` for 30 h (an operating day runs 03:00–02:59 New
+  York time). Every request, token retries included, is counted in
+  `njt:station-schedule:calls:<day>` and refused past 4, leaving one for manual captures.
+  The board gets 2 attempts a day (`…:calls:<day>:board`), at least 2 h apart
+  (`njt:station-schedule:board-lock`); the label pipeline gets the other 2.
+- In production without Redis the calls are refused outright, since a per-instance
+  counter can't enforce a daily limit. Dev works without Redis. With no timetable the
+  board is the live feed alone.
+- `/api/cron/log` logs live rows only.
 
 ### Data agreement obligations
 
@@ -172,11 +196,10 @@ What the NJT data access agreement requires, and where the app handles it:
   with NJ Transit, that the data is redistributed from this site's server and may be
   inaccurate, incomplete or delayed, and that "likely" tracks are our estimates.
 
-### Unverified until there is an account
+### What the real data showed
 
-The endpoint names, multipart POST format, `NY` station code, date format
-(`30-Oct-2026 07:42:00 PM`, New York time) and field names come from the open-source
-[`jtarrio/raildata`](https://github.com/jtarrio/raildata) client, since NJT's own API docs
-need a login. Confirm against the portal's Swagger. In particular, check whether
-`getTrainSchedule` covers 2 hours of Penn departures or only the next 19 trains, and the
-exact `STATUS` strings.
+Real captures from 2026-12-05 are in `tests/fixtures/` (see
+`docs/spec/real-data-and-model.md` §2): `getTrainSchedule` returns exactly 19 items;
+Amtrak rows have `LINECODE "AM"`; `TRACK` is set only while `STATUS` is `"BOARDING"`
+(otherwise `STATUS` is `" "`); `SEC_LATE` can be negative; line names differ between
+the two endpoints, so `lineCodeFor()` derives one code from either spelling.

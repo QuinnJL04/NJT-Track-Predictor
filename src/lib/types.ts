@@ -11,7 +11,7 @@ export type Departure = {
 	lineColor: string; // hex, for a small color dot
 	destination: string; // e.g. "Trenton"
 	departsAt: string; // ISO timestamp (scheduled)
-	status: 'on_time' | 'delayed' | 'boarding' | 'cancelled';
+	status: 'on_time' | 'delayed' | 'boarding' | 'cancelled' | 'scheduled'; // scheduled: timetable only
 	delayMin?: number;
 	track: TrackInfo;
 	source: 'live' | 'schedule'; // the live feed, or the day's timetable beyond it

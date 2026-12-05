@@ -144,6 +144,22 @@ describe('logSnapshot (in-memory Postgres)', () => {
 		expect(queries).toBe(0);
 	});
 
+	it('logs only live departures, never timetable rows', async () => {
+		const scheduled = departure({
+			trainNumber: '3899',
+			departsAt: '2026-10-31T01:42:00.000Z',
+			status: 'scheduled',
+			source: 'schedule'
+		});
+		expect(await logSnapshot(db, board('2026-10-30T23:20:00.000Z', departure(), scheduled))).toBe(
+			1
+		);
+		expect((await rows()).map((r) => r.train_number)).toEqual(['3847']);
+
+		expect(await logSnapshot(db, board('2026-10-30T23:21:00.000Z', scheduled))).toBe(0);
+		expect(queries).toBe(1);
+	});
+
 	it('follows one train from first sight to a posted track in a single row', async () => {
 		const t1 = '2026-10-30T23:20:00.000Z';
 		const t2 = '2026-10-30T23:22:00.000Z';

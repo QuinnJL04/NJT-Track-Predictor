@@ -59,7 +59,20 @@ export const isAmtrak = (item: Pick<NjtItem, 'LINE' | 'LINECODE' | 'LINEABBREVIA
 	item.LINECODE?.trim().toUpperCase() === 'AM' ||
 	/amtrak|amtk/i.test(`${item.LINE ?? ''} ${item.LINEABBREVIATION ?? ''}`);
 
-export function normalize(info: NjtStationInfo, fetchedAt = Date.now()): BoardSnapshot {
+/** The live board plus how far the feed reaches: the latest SCHED_DEP_DATE of any item. */
+export type LiveBoard = BoardSnapshot & { liveUntil: string | null };
+
+/** The latest scheduled departure across every item, Amtrak included, as ISO. */
+function latestDeparture(items: { SCHED_DEP_DATE?: string }[]): string | null {
+	let latest = -Infinity;
+	for (const item of items) {
+		if (!item?.SCHED_DEP_DATE) continue;
+		latest = Math.max(latest, parseNjtDate(item.SCHED_DEP_DATE));
+	}
+	return Number.isFinite(latest) ? new Date(latest).toISOString() : null;
+}
+
+export function normalize(info: NjtStationInfo, fetchedAt = Date.now()): LiveBoard {
 	const departures: Departure[] = [];
 	for (const item of info.ITEMS ?? []) {
 		if (!item?.TRAIN_ID || !item.SCHED_DEP_DATE || isAmtrak(item)) continue;
@@ -92,6 +105,72 @@ export function normalize(info: NjtStationInfo, fetchedAt = Date.now()): BoardSn
 						: predictTrack(base)
 		});
 	}
+
+	departures.sort((a, b) => Date.parse(a.departsAt) - Date.parse(b.departsAt));
+	return {
+		station: 'NY',
+		fetchedAt: new Date(fetchedAt).toISOString(),
+		departures,
+		liveUntil: latestDeparture(info.ITEMS ?? [])
+	};
+}
+
+/** The subset of a getStationSchedule ITEMS entry we read. */
+export type NjtScheduleItem = {
+	SCHED_DEP_DATE: string;
+	DESTINATION: string;
+	TRACK?: string;
+	LINE?: string;
+	TRAIN_ID: string;
+	DIRECTION?: string; // "Westbound" (leaving New York) or "Eastbound"
+	STOP_CODE?: string; // "LV" when the train leaves from here
+};
+
+export type NjtStationSchedule = {
+	STATION_2CHAR?: string;
+	STATIONNAME?: string;
+	ITEMS?: NjtScheduleItem[] | null;
+};
+
+/** The timetable rows for trains leaving New York (arrivals dropped). */
+export function scheduleDepartures(info: NjtStationSchedule): NjtScheduleItem[] {
+	return (info.ITEMS ?? []).filter(
+		(item) =>
+			!!item?.TRAIN_ID &&
+			!!item.SCHED_DEP_DATE &&
+			item.DIRECTION === 'Westbound' &&
+			item.STOP_CODE === 'LV'
+	);
+}
+
+/**
+ * The day's timetable as departures. Rows carry no live status, so they're `scheduled`;
+ * a non-blank TRACK is posted, anything else is predicted. The line color is the fallback
+ * here; the board merge swaps in the live feed's color for the same line.
+ */
+export function normalizeStationSchedule(
+	info: NjtStationSchedule,
+	fetchedAt = Date.now()
+): BoardSnapshot {
+	const departures = scheduleDepartures(info).map((item): Departure => {
+		const departsAtMs = parseNjtDate(item.SCHED_DEP_DATE);
+		const trainNumber = item.TRAIN_ID.trim();
+		const line = decodeEntities(item.LINE ?? '');
+		const lineCode = lineCodeFor(line);
+		const base: Omit<Departure, 'track'> = {
+			id: `${trainNumber}-${departureDateCompact(departsAtMs)}`,
+			trainNumber,
+			line,
+			lineCode,
+			lineColor: fallbackLineColor(lineCode),
+			destination: decodeEntities(item.DESTINATION ?? ''),
+			departsAt: new Date(departsAtMs).toISOString(),
+			status: 'scheduled',
+			source: 'schedule'
+		};
+		const track = item.TRACK?.trim();
+		return { ...base, track: track ? { kind: 'posted', track } : predictTrack(base) };
+	});
 
 	departures.sort((a, b) => Date.parse(a.departsAt) - Date.parse(b.departsAt));
 	return { station: 'NY', fetchedAt: new Date(fetchedAt).toISOString(), departures };
