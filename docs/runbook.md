@@ -128,10 +128,36 @@ workflow's cron lines to `20 3,4,5 * * *` (00:20 EDT is 04:20 UTC, 00:20 EST is 
 
 ## 6. Retrain (after 14 operating days)
 
+`.github/workflows/retrain.yml` runs every Monday at 10:00 UTC and on demand. It exports
+the labels with `DATABASE_URL_READONLY` (step 2), trains and evaluates the model, re-scores
+the committed `src/lib/predict/model.json` on the same test week, and continues only if
+the new model beats the line baseline **and** its top-1 is at least the current model's
+minus 0.02 (the placeholder always loses). It then runs `npm test` and `pytest model` and
+opens a PR from `github-actions[bot]` with `model.json`, `golden.json` and the report.
+
+One-time setup (owner, repo settings): **Settings → Actions → General → Workflow
+permissions → "Allow GitHub Actions to create and approve pull requests"**. Without it
+the last step fails with "GitHub Actions is not permitted to create or approve pull
+requests". The workflow also needs the `DATABASE_URL_READONLY` secret from step 2.
+
 ```bash
+gh secret list | grep DATABASE_URL_READONLY    # set in step 2
 psql "$DATABASE_URL" -c 'SELECT count(DISTINCT departure_date) FROM track_labels'
-npm run data:export          # data/labels.csv and data/observations.csv, for a local look
-gh workflow run retrain.yml  # once the retrain workflow exists (spec §4.6)
+gh workflow run retrain.yml
+gh run watch "$(gh run list --workflow retrain.yml --limit 1 --json databaseId -q '.[0].databaseId')"
 ```
 
-Review and merge the PR the workflow opens.
+A run that stops early still succeeds; its summary says why: the secret is not set, fewer
+than 14 operating days of labels (exit 2), or the export was refused (exit 3, with the
+report). Otherwise review the PR (the report is in its description) and merge it. The PR
+does not trigger CI, because GitHub does not start workflows for `GITHUB_TOKEN` pushes;
+the parity tests already ran in the retrain run.
+
+To try the same steps locally:
+
+```bash
+npm run data:export
+python -m penntrack_model export --labels data/labels.csv --observations data/observations.csv \
+	--current-model src/lib/predict/model.json --out-dir src/lib/predict
+npm test && pytest model
+```

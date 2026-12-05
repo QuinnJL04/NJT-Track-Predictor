@@ -42,9 +42,14 @@ python -m penntrack_model fixtures --out tests/fixtures/model
 Input is either `--labels data/labels.csv` (from `npm run data:export`) or
 `--database-url postgres://...` (needs the `db` extra; a read-only role is enough).
 `--observations data/observations.csv` adds the old stub's accuracy to the report.
+`--current-model src/lib/predict/model.json` (on `evaluate` and `export`) re-scores the
+model the app uses now on the same test week and adds it to the report; `export` then
+also requires the new top-1 to be at least the current one minus 0.02. The placeholder
+`{ "schema": 0 }` counts as no current model.
 
 Exit codes: `0` ok, `2` not enough data (fewer than 14 operating days), `3` export
-refused (the model does not beat the baseline, or `model.json` would be 500 KB or more).
+refused (the model does not beat the baseline, is more than 0.02 top-1 below the current
+model, or `model.json` would be 500 KB or more).
 
 ## How the model works
 
@@ -95,11 +100,12 @@ common track". The model is exported only if its top-1 beats the baseline.
 ## Retraining
 
 1. `npm run data:export` (writes `data/labels.csv` and `data/observations.csv`).
-2. `python -m penntrack_model export --labels data/labels.csv --observations data/observations.csv --out-dir src/lib/predict`
-3. Read the report in `model/reports/`, run `npm test`, commit `model.json`, `golden.json`
-   and the report.
+2. `python -m penntrack_model export --labels data/labels.csv --observations data/observations.csv --current-model src/lib/predict/model.json --out-dir src/lib/predict`
+3. Read the report in `model/reports/`, run `npm test` and `pytest model`, commit
+   `model.json`, `golden.json` and the report.
 
-The weekly retrain workflow (spec §4.6) does the same with `--database-url`.
+The weekly retrain workflow (`.github/workflows/retrain.yml`, spec §4.6) runs exactly
+these steps and opens a pull request; `docs/runbook.md` step 6 has its setup.
 
 ## Files
 
@@ -146,7 +152,10 @@ same ones (the shared fixtures check most of them).
    It is `null` in `model.json` if there are none.
 10. **Baseline**: each line's most common track in the training days (ties go to the
     lower track); a line never seen falls back to the overall most common track.
-11. **Gate**: top-1 must be strictly greater than the baseline's top-1.
+11. **Gate**: top-1 must be strictly greater than the baseline's top-1. With
+    `--current-model`, it must also be at least the current model's top-1 minus 0.02
+    (compared with 1e-9 of slack, so exactly 0.02 worse passes). The current model is
+    scored as committed, not refitted.
 12. **500 KB** means 500,000 bytes of the written `model.json`.
 13. **`model.json`** is tab-indented JSON. Counts are sorted by key, tracks inside in track
     order, and only non-zero counts are stored. `metrics` come from the held-out week
