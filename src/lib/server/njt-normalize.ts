@@ -1,4 +1,6 @@
 import type { BoardSnapshot, Departure } from '@/lib/types';
+import { decodeEntities, fallbackLineColor, lineCodeFor } from '@/lib/lines';
+import { departureDateCompact, fromNyWallClock } from '@/lib/time';
 import { predictTrack } from '@/lib/predict/stub';
 
 // Pure mapping from the RailData getTrainSchedule response to our contract.
@@ -26,34 +28,7 @@ export type NjtStationInfo = {
 	ITEMS?: NjtItem[] | null;
 };
 
-// Used only when NJT sends no usable BACKCOLOR.
-const FALLBACK_COLORS: Record<string, string> = {
-	NE: '#EF3E33',
-	NC: '#00A4E4',
-	ME: '#00A94F',
-	MC: '#C26ED1',
-	GS: '#A1D883'
-};
-
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-
-const nyParts = new Intl.DateTimeFormat('en-US', {
-	timeZone: 'America/New_York',
-	hourCycle: 'h23',
-	year: 'numeric',
-	month: 'numeric',
-	day: 'numeric',
-	hour: 'numeric',
-	minute: 'numeric',
-	second: 'numeric'
-});
-
-/** Milliseconds New York is ahead of UTC at `utcMs` (negative: -4 h or -5 h). */
-function nyOffset(utcMs: number): number {
-	const p = Object.fromEntries(nyParts.formatToParts(utcMs).map((x) => [x.type, x.value]));
-	const asUtc = Date.UTC(+p.year, +p.month - 1, +p.day, +p.hour, +p.minute, +p.second);
-	return asUtc - (utcMs - (utcMs % 1000));
-}
 
 /** "30-Oct-2026 07:42:00 PM" in New York time → epoch ms. */
 export function parseNjtDate(s: string): number {
@@ -63,22 +38,7 @@ export function parseNjtDate(s: string): number {
 	const month = MONTHS.indexOf(mon[0].toUpperCase() + mon.slice(1).toLowerCase());
 	if (month < 0) throw new Error(`Unrecognized NJT month: ${mon}`);
 	const hour = (+hh % 12) + (ap === 'PM' ? 12 : 0);
-	const wall = Date.UTC(+yyyy, month, +dd, hour, +mi, +ss);
-	// Two passes settle the offset across DST changes.
-	let utc = wall - nyOffset(wall);
-	utc = wall - nyOffset(utc);
-	return utc;
-}
-
-const serviceDate = (t: number) =>
-	new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York' }).format(t).replaceAll('-', '');
-
-/** Renders HTML entities (NJT sends e.g. "&#9992" for ✈). Content is otherwise untouched. */
-function decodeEntities(s: string): string {
-	return s
-		.replace(/&#(\d+);?/g, (_, n) => String.fromCodePoint(+n))
-		.replace(/&amp;/g, '&')
-		.trim();
+	return fromNyWallClock(+yyyy, month + 1, +dd, hour, +mi, +ss);
 }
 
 function status(item: NjtItem): Pick<Departure, 'status' | 'delayMin'> {
@@ -94,27 +54,30 @@ function status(item: NjtItem): Pick<Departure, 'status' | 'delayMin'> {
 
 const isHex = (s: string | undefined): s is string => !!s && /^#[0-9a-f]{6}$/i.test(s.trim());
 
-const isNjTransit = (item: NjtItem) => {
-	const line = `${item.LINE ?? ''} ${item.LINEABBREVIATION ?? ''} ${item.LINECODE ?? ''}`;
-	return !/amtrak|amtk|^\s*AM\s*$/i.test(line);
-};
+/** Amtrak by its line code; the text check catches rows that come without one. */
+export const isAmtrak = (item: Pick<NjtItem, 'LINE' | 'LINECODE' | 'LINEABBREVIATION'>) =>
+	item.LINECODE?.trim().toUpperCase() === 'AM' ||
+	/amtrak|amtk/i.test(`${item.LINE ?? ''} ${item.LINEABBREVIATION ?? ''}`);
 
 export function normalize(info: NjtStationInfo, fetchedAt = Date.now()): BoardSnapshot {
 	const departures: Departure[] = [];
 	for (const item of info.ITEMS ?? []) {
-		if (!item?.TRAIN_ID || !item.SCHED_DEP_DATE || !isNjTransit(item)) continue;
+		if (!item?.TRAIN_ID || !item.SCHED_DEP_DATE || isAmtrak(item)) continue;
 
 		const departsAtMs = parseNjtDate(item.SCHED_DEP_DATE);
-		const fallbackColor = FALLBACK_COLORS[(item.LINECODE ?? '').trim().toUpperCase()];
 		const trainNumber = item.TRAIN_ID.trim();
+		const line = decodeEntities(item.LINE ?? '');
+		const lineCode = lineCodeFor(line);
 
 		const base: Omit<Departure, 'track'> = {
-			id: `${trainNumber}-${serviceDate(departsAtMs)}`,
+			id: `${trainNumber}-${departureDateCompact(departsAtMs)}`,
 			trainNumber,
-			line: decodeEntities(item.LINE ?? ''),
-			lineColor: isHex(item.BACKCOLOR) ? item.BACKCOLOR.trim() : (fallbackColor ?? '#8C9097'),
+			line,
+			lineCode,
+			lineColor: isHex(item.BACKCOLOR) ? item.BACKCOLOR.trim() : fallbackLineColor(lineCode),
 			destination: decodeEntities(item.DESTINATION ?? ''),
 			departsAt: new Date(departsAtMs).toISOString(),
+			source: 'live',
 			...status(item)
 		};
 

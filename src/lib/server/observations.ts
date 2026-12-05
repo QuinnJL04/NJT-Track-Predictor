@@ -1,4 +1,5 @@
 import type { BoardSnapshot, Departure } from '@/lib/types';
+import { departureDate } from '@/lib/time';
 
 // Turns board snapshots into training rows (migrations/001_track_observations.sql).
 // Pure apart from the injected Db, so it can be tested against an in-memory Postgres.
@@ -29,16 +30,13 @@ export type ObservationRow = {
 	last_delay_min: number | null;
 };
 
-// Matches the service date in Departure.id (see njt-normalize.ts).
-const nyDate = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York' });
-
 /** The row this departure would produce if it were the first sighting. */
 export function toRow(d: Departure, fetchedAt: string): ObservationRow {
 	const posted = d.track.kind === 'posted' ? d.track.track : null;
 	const prediction = d.track.kind === 'predicted' ? d.track.tracks : null;
 	return {
 		train_number: d.trainNumber,
-		service_date: nyDate.format(Date.parse(d.departsAt)),
+		service_date: departureDate(d.departsAt), // matches the date in Departure.id
 		line: d.line,
 		line_color: d.lineColor,
 		destination: d.destination,

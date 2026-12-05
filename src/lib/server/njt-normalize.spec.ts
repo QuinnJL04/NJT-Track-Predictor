@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { normalize, parseNjtDate, type NjtStationInfo } from './njt-normalize';
+import { normalize, parseNjtDate, type NjtItem, type NjtStationInfo } from './njt-normalize';
 
 const FIXTURES = join(import.meta.dirname, '../../../tests/fixtures');
 const load = (name: string) =>
@@ -61,10 +61,109 @@ describe('normalize (synthetic fixture)', () => {
 		expect(byTrain['6231'].lineColor).toBe('#C26ED1');
 		expect(byTrain['3277'].lineColor).toBe('#00A4E4');
 	});
+
+	it('derives the line code from the name and marks rows live', () => {
+		expect(departures.map((d) => d.lineCode)).toEqual(['NE', 'NC', 'ME', 'MC']);
+		expect(departures.every((d) => d.source === 'live')).toBe(true);
+	});
+});
+
+// getTrainSchedule as captured at 17:11 ET on Saturday 2026-12-05 (spec §2).
+describe('normalize (real fixture, 2026-12-05 17:11 ET)', () => {
+	const raw = load('njt-ny-20261205-2211.json');
+	const fetchedAt = Date.parse('2026-12-05T22:11:00Z');
+	const { departures } = normalize(raw, fetchedAt);
+	const byTrain = Object.fromEntries(departures.map((d) => [d.trainNumber, d]));
+
+	it('keeps the 12 NJ Transit departures of 19 items and drops the 7 Amtrak', () => {
+		expect(raw.ITEMS).toHaveLength(19);
+		expect(departures).toHaveLength(12);
+		expect(departures.some((d) => d.trainNumber.startsWith('A'))).toBe(false);
+		expect(departures.map((d) => d.trainNumber)).toEqual([
+			'6933',
+			'7861',
+			'7863',
+			'7665',
+			'7265',
+			'6935',
+			'7865',
+			'7867',
+			'7269',
+			'6937',
+			'7869',
+			'7673'
+		]);
+	});
+
+	it('posts exactly the two boarding tracks', () => {
+		const posted = departures.filter((d) => d.track.kind === 'posted');
+		expect(posted.map((d) => [d.trainNumber, d.track])).toEqual([
+			['6933', { kind: 'posted', track: '1' }],
+			['7861', { kind: 'posted', track: '9' }]
+		]);
+		expect(byTrain['6933'].status).toBe('boarding');
+		expect(byTrain['7861'].status).toBe('boarding');
+		for (const d of departures.filter((d) => d.track.kind !== 'posted')) {
+			expect(d.track.kind).toBe('predicted');
+		}
+	});
+
+	it('reads a blank STATUS and a negative SEC_LATE as on time', () => {
+		expect(byTrain['7863']).toMatchObject({ status: 'on_time' }); // STATUS " ", SEC_LATE -60
+		expect(byTrain['7863'].delayMin).toBeUndefined();
+		expect(departures.filter((d) => d.status === 'on_time')).toHaveLength(10);
+	});
+
+	it('derives lineCode equal to NJT’s LINECODE on every row', () => {
+		const sent = new Map(raw.ITEMS!.map((i) => [i.TRAIN_ID, i.LINECODE]));
+		for (const d of departures) expect(d.lineCode).toBe(sent.get(d.trainNumber));
+	});
+
+	it('keys each train by its New York departure date', () => {
+		expect(byTrain['6933']).toMatchObject({
+			id: '6933-20261205',
+			departsAt: '2026-12-05T22:11:00.000Z',
+			line: 'Morristown Line',
+			destination: 'Dover -SEC'
+		});
+		expect(byTrain['7861'].destination).toBe('Trenton -SEC ✈');
+	});
+
+	it('uses BACKCOLOR, and the fallback matches it when BACKCOLOR is missing', () => {
+		expect(byTrain['6933'].lineColor).toBe('#00953B');
+		const bare = normalize(
+			{ ...raw, ITEMS: raw.ITEMS!.map((i) => ({ ...i, BACKCOLOR: undefined })) },
+			fetchedAt
+		);
+		expect(bare.departures.map((d) => d.lineColor)).toEqual(departures.map((d) => d.lineColor));
+	});
+});
+
+describe('normalize (Amtrak filter)', () => {
+	const item = (over: Partial<NjtItem>): NjtItem => ({
+		SCHED_DEP_DATE: '05-Dec-2026 05:17:00 PM',
+		DESTINATION: 'Harrisburg',
+		TRAIN_ID: 'X1',
+		...over
+	});
+
+	it('drops LINECODE "AM" whatever the line is called', () => {
+		const { departures } = normalize({
+			ITEMS: [
+				item({ TRAIN_ID: 'A669', LINE: 'KEYSTONE', LINECODE: 'AM', LINEABBREVIATION: '' }),
+				item({ TRAIN_ID: 'A57', LINE: 'Amtrak' }),
+				item({ TRAIN_ID: '7861', LINE: 'Northeast Corrdr', LINECODE: 'NE' })
+			]
+		});
+		expect(departures.map((d) => d.trainNumber)).toEqual(['7861']);
+	});
 });
 
 describe('normalize (every fixture)', () => {
-	for (const file of readdirSync(FIXTURES).filter((f) => f.endsWith('.json'))) {
+	const trainSchedules = readdirSync(FIXTURES).filter(
+		(f) => f.endsWith('.json') && !f.includes('station-schedule')
+	);
+	for (const file of trainSchedules) {
 		it(`produces valid departures from ${file}`, () => {
 			const { station, departures } = normalize(load(file));
 			expect(station).toBe('NY');

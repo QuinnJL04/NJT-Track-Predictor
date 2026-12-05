@@ -1,5 +1,7 @@
 import type { BoardSnapshot, Departure } from '@/lib/types';
 import { mulberry32, predictTrack } from '@/lib/predict/stub';
+import { lineCodeFor } from '@/lib/lines';
+import { departureDateCompact } from '@/lib/time';
 
 const MIN = 60_000;
 const HORIZON_MS = 3 * 60 * MIN;
@@ -45,9 +47,6 @@ const LINES: Line[] = [
 const LINE_WEIGHTS = [5, 3, 3, 1.5, 1];
 
 type MockTrain = Omit<Departure, 'track'> & { finalTrack: string; posted: boolean };
-
-const serviceDate = (t: number) =>
-	new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York' }).format(t).replaceAll('-', '');
 
 export class MockBoard {
 	#rng: () => number;
@@ -132,13 +131,15 @@ export class MockBoard {
 		const trainNumber = String(this.#counters[li]);
 		this.#counters[li] += 2;
 		const base: Omit<Departure, 'track'> = {
-			id: `${trainNumber}-${serviceDate(departsAt)}`,
+			id: `${trainNumber}-${departureDateCompact(departsAt)}`,
 			trainNumber,
 			line: line.name,
+			lineCode: lineCodeFor(line.name),
 			lineColor: line.color,
 			destination: line.destinations[Math.floor(this.#rng() * line.destinations.length)],
 			departsAt: new Date(departsAt).toISOString(),
-			status: 'on_time'
+			status: 'on_time',
+			source: 'live'
 		};
 
 		const roll = this.#rng();

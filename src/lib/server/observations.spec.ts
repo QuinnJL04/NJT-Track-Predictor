@@ -23,11 +23,13 @@ function departure(overrides: Partial<Departure> = {}): Departure {
 		id: '3847-20261030',
 		trainNumber: '3847',
 		line: 'Northeast Corridor',
+		lineCode: 'NE',
 		lineColor: '#EF3E33',
 		destination: 'Trenton &#9992',
 		departsAt: '2026-10-30T23:42:00.000Z',
 		status: 'on_time',
 		track: PREDICTED,
+		source: 'live',
 		...overrides
 	};
 }
