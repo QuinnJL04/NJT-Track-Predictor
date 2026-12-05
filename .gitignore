@@ -13,7 +13,7 @@ next-env.d.ts
 # Playwright screenshots and snapshots
 .playwright-mcp
 
-# Training data exports (npm run logger:export)
+# Training data exports (npm run data:export)
 /data
 
 # OS

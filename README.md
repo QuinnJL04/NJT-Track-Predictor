@@ -54,6 +54,9 @@ suite in `e2e/` against the mock dev server, in Chromium at phone (390×844) and
 | `src/app/api/board/stream/route.ts`  | SSE: pushes a snapshot when it changes, closes itself at 55 s          |
 | `src/lib/server/observations.ts`     | Board snapshot → training rows, one upsert per snapshot                |
 | `src/app/api/cron/log/route.ts`      | Cron target: logs the current board (needs `CRON_SECRET`)              |
+| `src/lib/server/labels.ts`           | Station schedule → track labels (departed trains), nightly run logic   |
+| `src/app/api/cron/labels/route.ts`   | Cron target: records labels at 23:20 / 01:50 New York time             |
+| `scripts/export-data.mjs`            | `npm run data:export`: labels and observations to CSV                  |
 
 Components are styled with CSS Modules (`*.module.css` next to each component; class
 names are scoped to that file). Colors are CSS variables in `src/app/globals.css`, redefined
@@ -75,9 +78,10 @@ Logging is off until `DATABASE_URL` is set; the route then answers `{ logged: 0 
 
 1. **Database.** In the Vercel project, add Neon from the Marketplace (Storage → Neon).
    It sets `DATABASE_URL`. (Vercel Postgres no longer exists; it moved to Neon.) Then
-   create the table, with the Neon SQL editor or:
+   create the tables, with the Neon SQL editor or:
    ```bash
    psql "$DATABASE_URL" -f migrations/001_track_observations.sql
+   psql "$DATABASE_URL" -f migrations/002_track_labels.sql
    ```
 2. **Secret.** Set `CRON_SECRET` in Vercel to a random string (`openssl rand -hex 32`).
    Requests without `Authorization: Bearer $CRON_SECRET` get a 401, and so does every
@@ -98,16 +102,38 @@ At one call a minute that's about 1,440 logger requests a day, each costing at m
 NJT's 100,000 a day. Tracks post roughly 10–15 minutes before departure, so a 1-minute
 cadence catches each posting within a minute.
 
+### Labels
+
+Observations come from the live feed, which only shows a track while a train boards.
+The model trains on **labels** instead: the track each train actually left from, taken
+from the station schedule, which keeps the track on every row once it's posted.
+`/api/cron/labels` fetches the schedule (the labels share of its call budget) and upserts
+`migrations/002_track_labels.sql`, one row per train per departure date. A row becomes a
+label when it has a track **and** its scheduled time is more than 15 minutes before the
+capture (boarding trains have a track too). A later capture overwrites `track` and
+`captured_at`; `first_captured_at` stays.
+
+`.github/workflows/labels.yml` calls it at 23:20 and 01:50 New York time (UTC cron lines
+for both DST offsets: `20 3,4 * * *` and `50 5,6 * * *`). The route runs only within 40
+minutes of a target, once per target a night; `?force=1` (or running the workflow with
+`force`) skips that check but not the budget. Setup: repo variable `LABELS_URL`
+(`https://<your-app>/api/cron/labels`) plus the same `CRON_SECRET`. The full go-live
+checklist is [`docs/runbook.md`](docs/runbook.md).
+
 ### Export
 
 ```bash
-npm run logger:export              # → data/track_observations.csv (gitignored)
-npm run logger:export -- out.csv
+npm run data:export              # → data/labels.csv and data/observations.csv (gitignored)
+npm run data:export -- out-dir
 ```
 
-Timestamps are UTC ISO 8601; `first_prediction` is JSON (`[{"track":"3","p":0.6}, ...]`).
-`last_status` is the app's normalized status (`on_time`, `delayed`, `boarding`,
-`cancelled`), not NJT's raw `STATUS` text.
+Both files have a header row, are UTF-8 and comma-separated with RFC 4180 quoting, and
+write timestamps as ISO 8601 UTC with `Z`:
+
+- `labels.csv`: `train_number,departure_date,line,line_code,destination,scheduled_departure,track,first_captured_at,captured_at`
+- `observations.csv`: the `track_observations` columns in table order; `first_prediction`
+  is JSON text (`[{"p": 0.6, "track": "3"}]`). `last_status` is the app's normalized
+  status (`on_time`, `delayed`, `boarding`, `cancelled`), not NJT's raw `STATUS` text.
 
 ## Real NJT data
 
@@ -130,8 +156,9 @@ Timestamps are UTC ISO 8601; `first_prediction` is JSON (`[{"track":"3","p":0.6}
   when the stored board is over 20 s old and it wins a lock; the rest serve the stored
   board. That's at most about 4,320 calls a day however far Vercel scales out.
   `/api/board` is CDN-cached, so pollers don't add upstream calls either. If NJT fails,
-  the last good board is served and nobody retries for 30 s. (Some RailData methods, such
-  as `getStationSchedule`, have their own 5–10 calls a day limit.)
+  the last good board is served and nobody retries for 30 s.
+- **`getStationSchedule`: 5 calls a day**, on top of the above. The app makes at most 4
+  (2 for the board, 2 for labels; see "Full-day board"), leaving 1 for manual captures.
 - **Daily budget.** Every NJT request, `getToken` included, is counted per New York
   calendar day in the store. At 80,000 the server logs a warning; past 95,000 it stops
   calling NJT and serves the cached board (flagged "may not be real time") until midnight.

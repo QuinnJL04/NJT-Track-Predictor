@@ -1,6 +1,5 @@
-import { timingSafeEqual } from 'node:crypto';
 import { connection } from 'next/server';
-import { CRON_SECRET } from '@/lib/server/env';
+import { authorized } from '@/lib/server/cron';
 import { getDb } from '@/lib/server/db';
 import { logSnapshot } from '@/lib/server/observations';
 import { getBoard } from '@/lib/server/source';
@@ -9,13 +8,6 @@ import { getBoard } from '@/lib/server/source';
 // scheduler with `Authorization: Bearer $CRON_SECRET`. Goes through the shared board
 // cache, so it costs at most one upstream call per cache window. Only live rows are
 // logged; timetable rows beyond the live feed are left to the label pipeline.
-
-function authorized(header: string | null): boolean {
-	if (!CRON_SECRET || !header) return false;
-	const expected = Buffer.from(`Bearer ${CRON_SECRET}`);
-	const actual = Buffer.from(header);
-	return actual.length === expected.length && timingSafeEqual(actual, expected);
-}
 
 export async function GET(request: Request) {
 	await connection();

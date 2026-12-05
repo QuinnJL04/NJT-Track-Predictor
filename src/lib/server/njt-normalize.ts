@@ -132,15 +132,16 @@ export type NjtStationSchedule = {
 	ITEMS?: NjtScheduleItem[] | null;
 };
 
+/** A timetable row for a train leaving New York (not an arrival). */
+export const isScheduleDeparture = (item: NjtScheduleItem | null | undefined) =>
+	!!item?.TRAIN_ID &&
+	!!item.SCHED_DEP_DATE &&
+	item.DIRECTION === 'Westbound' &&
+	item.STOP_CODE === 'LV';
+
 /** The timetable rows for trains leaving New York (arrivals dropped). */
 export function scheduleDepartures(info: NjtStationSchedule): NjtScheduleItem[] {
-	return (info.ITEMS ?? []).filter(
-		(item) =>
-			!!item?.TRAIN_ID &&
-			!!item.SCHED_DEP_DATE &&
-			item.DIRECTION === 'Westbound' &&
-			item.STOP_CODE === 'LV'
-	);
+	return (info.ITEMS ?? []).filter(isScheduleDeparture);
 }
 
 /**

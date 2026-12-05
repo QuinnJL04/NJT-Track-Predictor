@@ -86,6 +86,12 @@ export function operatingDay(t: number | string): string {
 	return nyDate(toMs(t) - OPERATING_DAY_OFFSET_MS);
 }
 
+/** Minutes since midnight on the New York wall clock (0–1439). */
+export function nyMinuteOfDay(t: number | string): number {
+	const w = nyWallClock(toMs(t));
+	return w.hour * 60 + w.minute;
+}
+
 /** weekday / saturday / sunday for an operating day (YYYY-MM-DD). */
 export function dayType(day: string): 'weekday' | 'saturday' | 'sunday' {
 	const dow = new Date(`${day}T12:00:00Z`).getUTCDay();
