@@ -2,6 +2,7 @@ import { Suspense } from 'react';
 import { connection } from 'next/server';
 import { getBoard } from '@/lib/server/source';
 import type { BoardSnapshot } from '@/lib/types';
+import { DISCLAIMER } from '@/lib/disclaimer';
 import { Board, BoardSkeleton } from '@/components/Board';
 import styles from './page.module.css';
 
@@ -14,11 +15,7 @@ export default function Page() {
 			<Suspense fallback={<BoardSkeleton />}>
 				<LiveBoard />
 			</Suspense>
-			<footer className={styles.footer}>
-				Not affiliated with NJ Transit. Departures come from NJ Transit data, served from this
-				site&apos;s server, and may be inaccurate, incomplete or delayed. &ldquo;Likely&rdquo;
-				tracks are this site&apos;s estimates.
-			</footer>
+			<footer className={styles.footer}>{DISCLAIMER}</footer>
 		</>
 	);
 }

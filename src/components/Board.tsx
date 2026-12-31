@@ -2,6 +2,7 @@
 
 import { useEffect, useState, type ReactNode } from 'react';
 import type { BoardSnapshot, Departure } from '@/lib/types';
+import { isStale, STALE_NOTICE } from '@/lib/disclaimer';
 import { leavesAt } from '@/lib/format';
 import { useBoard } from '@/lib/data/useBoard';
 import { WINDOWS, useWindowMinutes, type WindowMinutes } from '@/lib/windows';
@@ -9,8 +10,6 @@ import { DepartureRow } from './DepartureRow';
 import { WindowPicker } from './WindowPicker';
 import styles from './Board.module.css';
 
-// NJT's terms: when data is more than a minute old, say it may not be real time.
-const STALE_MS = 60_000;
 const FRESH_MS = 10_000; // how long a newly posted track pulses
 
 type Props = {
@@ -36,7 +35,7 @@ export function Board({ initial, serverNow }: Props) {
 		if (!offline) setDismissed(false);
 	}
 
-	const stale = !!snapshot && now - Date.parse(snapshot.fetchedAt) > STALE_MS;
+	const stale = !!snapshot && isStale(snapshot.fetchedAt, now);
 	const visible = (snapshot?.departures ?? []).filter(
 		(d) => Date.parse(d.departsAt) <= now + windowMin * 60_000 && leavesAt(d) > now
 	);
@@ -55,7 +54,7 @@ export function Board({ initial, serverNow }: Props) {
 				)}
 				{stale && (
 					<p className={styles.stale} role="status">
-						Information may not be real time
+						{STALE_NOTICE}
 					</p>
 				)}
 			</Header>

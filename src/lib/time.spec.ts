@@ -6,6 +6,7 @@ import {
 	fromNyWallClock,
 	nyDate,
 	nyHour,
+	nyIsoLocal,
 	nyMinuteOfDay,
 	operatingDay
 } from './time';
@@ -124,5 +125,21 @@ describe('fromNyWallClock', () => {
 		expect(departureDate(t)).toBe('2026-12-06');
 		expect(operatingDay(t)).toBe('2026-12-05');
 		expect(nyHour(t)).toBe(0);
+	});
+});
+
+describe('nyIsoLocal', () => {
+	it('writes New York wall time with its offset', () => {
+		expect(nyIsoLocal('2026-12-31T22:42:00Z')).toBe('2026-12-31T17:42:00-05:00');
+		expect(nyIsoLocal(at('2026-07-01T03:59:30.250Z'))).toBe('2026-06-30T23:59:30-04:00');
+	});
+
+	it('follows the DST change and round-trips to the same instant', () => {
+		// 2026-11-01: 1:30 AM happens twice, first in EDT, then in EST.
+		expect(nyIsoLocal('2026-11-01T05:30:00Z')).toBe('2026-11-01T01:30:00-04:00');
+		expect(nyIsoLocal('2026-11-01T06:30:00Z')).toBe('2026-11-01T01:30:00-05:00');
+		for (const iso of ['2026-03-08T06:59:00Z', '2026-03-08T07:00:00Z', '2026-11-01T06:00:00Z']) {
+			expect(Date.parse(nyIsoLocal(iso))).toBe(Date.parse(iso));
+		}
 	});
 });

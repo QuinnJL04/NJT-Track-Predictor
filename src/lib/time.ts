@@ -97,3 +97,16 @@ export function dayType(day: string): 'weekday' | 'saturday' | 'sunday' {
 	const dow = new Date(`${day}T12:00:00Z`).getUTCDay();
 	return dow === 6 ? 'saturday' : dow === 0 ? 'sunday' : 'weekday';
 }
+
+/** An instant as New York local ISO 8601 with its offset: "2026-12-31T17:42:00-05:00". */
+export function nyIsoLocal(t: number | string): string {
+	const ms = toMs(t);
+	const w = nyWallClock(ms);
+	const offsetMin = Math.round(nyOffset(ms) / 60_000);
+	const sign = offsetMin < 0 ? '-' : '+';
+	const abs = Math.abs(offsetMin);
+	return (
+		`${isoDate(w.year, w.month, w.day)}T${pad(w.hour)}:${pad(w.minute)}:${pad(w.second)}` +
+		`${sign}${pad(Math.floor(abs / 60))}:${pad(abs % 60)}`
+	);
+}
