@@ -42,51 +42,104 @@ never call NJ Transit themselves. Each result has structured content and a short
 rendering, and carries `fetchedAt`, the disclaimer and, past 60 s, the "may not be real
 time" notice.
 
-Until OAuth lands the endpoint answers 401 to everything. To try it locally:
+The endpoint requires OAuth 2.1 (spec §4): an MCP client that gets a 401 discovers the
+sign-in server from the `WWW-Authenticate` header, registers itself, sends the user through
+GitHub sign-in and a consent screen, and calls the tools with a one-hour access token bound
+to `/api/mcp`. Only GitHub logins on `AUTH_ALLOWED_GITHUB_LOGINS` get in. Requests are
+limited to 60 a minute and 5,000 a day per user, with 429 and `Retry-After` past that.
+`/connect` tells people what to paste into their client; `/account` lists connected clients
+with Revoke.
+
+To try it locally you need a Postgres (any throwaway one) and the dev sign-in:
 
 ```bash
-DATA_SOURCE=mock MCP_DEV_OPEN=1 npm run dev
-npm run mcp:smoke -- http://localhost:3000/api/mcp   # initialize, list, call each tool
-npx @modelcontextprotocol/inspector --cli http://localhost:3000/api/mcp --transport http --method tools/list
+psql "$DATABASE_URL" -f migrations/003_auth.sql
+DATA_SOURCE=mock AUTH_DEV_LOGIN=1 BETTER_AUTH_URL=http://localhost:3000 \
+  BETTER_AUTH_SECRET=$(openssl rand -base64 32) DATABASE_URL=postgres://... npm run dev
+npm run mcp:oauth-e2e -- http://localhost:3000   # the whole OAuth flow, with a headless browser
+npx @modelcontextprotocol/inspector              # or connect the Inspector to http://localhost:3000/api/mcp
 ```
 
-`MCP_DEV_OPEN` is refused in production: the server won't start with it set. Requests are
-limited to 60 a minute and 5,000 a day per caller (by IP for now), with 429 and
-`Retry-After` past that.
+`npm run test:e2e` needs the same: set `DATABASE_URL` to a throwaway database (the e2e
+setup applies migration 003 to it). `AUTH_DEV_LOGIN` is refused in production: the server
+won't start with it set.
+
+### Sign-in runbook (production)
+
+Sign-in is off until `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL` and `DATABASE_URL` are all set;
+until then `/api/mcp` answers 503 and the sign-in pages say it isn't set up.
+
+1. **Database.** Apply the migration to the production Neon database (the one in
+   `DATABASE_URL`; use Neon's _pooled_ connection string, host ending `-pooler`):
+   `psql "$DATABASE_URL" -f migrations/003_auth.sql`. It only creates tables (`user`,
+   `session`, `account`, `verification`, `jwks`, `oauth*`) and is safe to re-run.
+2. **GitHub OAuth App.** GitHub → Settings → Developer settings → OAuth Apps → New OAuth
+   App. Application name: Penn Track. Homepage URL: the production URL, e.g.
+   `https://penn-track.example`. Authorization callback URL:
+   `https://penn-track.example/api/auth/callback/github`. Leave "Enable Device Flow" off.
+   Copy the Client ID, generate a client secret.
+3. **Vercel env (Production).**
+
+   | Variable                     | Value                                                                          |
+   | ---------------------------- | ------------------------------------------------------------------------------ |
+   | `BETTER_AUTH_SECRET`         | `openssl rand -base64 32`; keep it stable (it encrypts the token-signing keys) |
+   | `BETTER_AUTH_URL`            | The production origin, e.g. `https://penn-track.example` (no path)             |
+   | `GITHUB_CLIENT_ID`           | From step 2                                                                    |
+   | `GITHUB_CLIENT_SECRET`       | From step 2                                                                    |
+   | `AUTH_ALLOWED_GITHUB_LOGINS` | `QuinnJL04` (comma-separated, case-insensitive; this is the default)           |
+   | `DATABASE_URL`               | Already set for training data                                                  |
+
+   Do not set `AUTH_DEV_LOGIN` (or the old `MCP_DEV_OPEN`, which no longer exists).
+
+4. **Redeploy**, then check: `/.well-known/oauth-protected-resource/api/mcp` names
+   `<url>/api/mcp`; `/sign-in` shows "Sign in with GitHub"; add `<url>/api/mcp` as a custom
+   connector in Claude and connect.
+5. **More users.** Add their GitHub login to `AUTH_ALLOWED_GITHUB_LOGINS` and redeploy.
+   Removing a login cuts that user off on their next request (their tokens stop working and
+   they can't sign in again).
+
+Preview deployments have a different URL, so sign-in only works there if that preview gets
+its own `BETTER_AUTH_URL` and a GitHub OAuth App whose callback points at it.
 
 ## How it fits together
 
-| Path                                 | What                                                                   |
-| ------------------------------------ | ---------------------------------------------------------------------- |
-| `src/lib/types.ts`                   | The data contract: `Departure`, `TrackInfo`, `BoardSnapshot`           |
-| `src/lib/time.ts`                    | All New York time: departure date, operating day, hour, DST            |
-| `src/lib/lines.ts`                   | `lineCodeFor` (one line code for every spelling), `destKey`, colors    |
-| `src/lib/predict/model.ts`           | Track prediction from `model.json` (server only); stub until trained   |
-| `src/app/page.tsx`                   | Server Component: static shell, then streams in the first board        |
-| `src/components/Board.tsx`           | Client Component: the interactive screen (window, banners, pulses)     |
-| `src/components/TrackBadge.tsx`      | Posted (solid) vs predicted (dashed "likely") track badge              |
-| `src/lib/data/board.ts`              | Browser live updates: SSE with backoff → polling, tab-pausing          |
-| `src/lib/data/useBoard.ts`           | React hook wrapping `board.ts`                                         |
-| `src/lib/server/env.ts`              | Every server env var, read once; `server-only` keeps it off clients    |
-| `src/lib/server/source.ts`           | Picks mock or NJT by `DATA_SOURCE`, shares one cached fetch            |
-| `src/lib/server/shared.ts`           | Cross-instance board cache, token lock, daily call budget              |
-| `src/lib/server/kv.ts`               | Key-value store: Upstash Redis, or in-memory when unconfigured         |
-| `src/lib/server/njt.ts`              | RailData client: token reuse, `getTrainSchedule`, `getStationSchedule` |
-| `src/lib/server/njt-normalize.ts`    | NJT responses → `Departure[]` (live feed and day timetable)            |
-| `src/lib/server/station-schedule.ts` | Timetable cache, call budget and lock (5 calls a day at NJT)           |
-| `src/app/api/board/route.ts`         | JSON snapshot (CDN-cached 15 s)                                        |
-| `src/app/api/board/stream/route.ts`  | SSE: pushes a snapshot when it changes, closes itself at 55 s          |
-| `src/lib/server/observations.ts`     | Board snapshot → training rows, one upsert per snapshot                |
-| `src/app/api/cron/log/route.ts`      | Cron target: logs the current board (needs `CRON_SECRET`)              |
-| `src/lib/server/labels.ts`           | Station schedule → track labels (departed trains), nightly run logic   |
-| `src/app/api/cron/labels/route.ts`   | Cron target: records labels at 23:20 / 01:50 New York time             |
-| `scripts/export-data.mjs`            | `npm run data:export`: labels and observations to CSV                  |
-| `src/lib/mcp/tools.ts`               | MCP tools as pure functions of the board, with their zod schemas       |
-| `src/lib/mcp/server.ts`              | Registers the tools on the MCP server; reads the board via `getBoard`  |
-| `src/lib/mcp/guard.ts`               | Gate (401 until OAuth) and rate limit in front of the MCP handler      |
-| `src/app/api/mcp/route.ts`           | The MCP endpoint                                                       |
-| `src/lib/server/rate-limit.ts`       | Fixed-window limits on the shared store, keyed by IP or user           |
-| `src/lib/disclaimer.ts`              | Footer disclaimer and the stale-data notice, shared with MCP results   |
+| Path                                 | What                                                                    |
+| ------------------------------------ | ----------------------------------------------------------------------- |
+| `src/lib/types.ts`                   | The data contract: `Departure`, `TrackInfo`, `BoardSnapshot`            |
+| `src/lib/time.ts`                    | All New York time: departure date, operating day, hour, DST             |
+| `src/lib/lines.ts`                   | `lineCodeFor` (one line code for every spelling), `destKey`, colors     |
+| `src/lib/predict/model.ts`           | Track prediction from `model.json` (server only); stub until trained    |
+| `src/app/page.tsx`                   | Server Component: static shell, then streams in the first board         |
+| `src/components/Board.tsx`           | Client Component: the interactive screen (window, banners, pulses)      |
+| `src/components/TrackBadge.tsx`      | Posted (solid) vs predicted (dashed "likely") track badge               |
+| `src/lib/data/board.ts`              | Browser live updates: SSE with backoff → polling, tab-pausing           |
+| `src/lib/data/useBoard.ts`           | React hook wrapping `board.ts`                                          |
+| `src/lib/server/env.ts`              | Every server env var, read once; `server-only` keeps it off clients     |
+| `src/lib/server/source.ts`           | Picks mock or NJT by `DATA_SOURCE`, shares one cached fetch             |
+| `src/lib/server/shared.ts`           | Cross-instance board cache, token lock, daily call budget               |
+| `src/lib/server/kv.ts`               | Key-value store: Upstash Redis, or in-memory when unconfigured          |
+| `src/lib/server/njt.ts`              | RailData client: token reuse, `getTrainSchedule`, `getStationSchedule`  |
+| `src/lib/server/njt-normalize.ts`    | NJT responses → `Departure[]` (live feed and day timetable)             |
+| `src/lib/server/station-schedule.ts` | Timetable cache, call budget and lock (5 calls a day at NJT)            |
+| `src/app/api/board/route.ts`         | JSON snapshot (CDN-cached 15 s)                                         |
+| `src/app/api/board/stream/route.ts`  | SSE: pushes a snapshot when it changes, closes itself at 55 s           |
+| `src/lib/server/observations.ts`     | Board snapshot → training rows, one upsert per snapshot                 |
+| `src/app/api/cron/log/route.ts`      | Cron target: logs the current board (needs `CRON_SECRET`)               |
+| `src/lib/server/labels.ts`           | Station schedule → track labels (departed trains), nightly run logic    |
+| `src/app/api/cron/labels/route.ts`   | Cron target: records labels at 23:20 / 01:50 New York time              |
+| `scripts/export-data.mjs`            | `npm run data:export`: labels and observations to CSV                   |
+| `src/lib/mcp/tools.ts`               | MCP tools as pure functions of the board, with their zod schemas        |
+| `src/lib/mcp/server.ts`              | Registers the tools on the MCP server; reads the board via `getBoard`   |
+| `src/lib/mcp/guard.ts`               | OAuth gate (token, audience, live grant) and per-user rate limit        |
+| `src/lib/auth/config.ts`             | Better Auth: GitHub sign-in, allowlist, MCP OAuth provider, dev sign-in |
+| `src/lib/auth/server.ts`             | The app's auth instance, built from env (pg pool, KV)                   |
+| `src/lib/auth/grants.ts`             | Connected clients, revoke, and the per-request "still allowed?" check   |
+| `src/app/api/auth/[...all]/route.ts` | Sign-in and OAuth endpoints, with registration and sign-in limits       |
+| `src/app/(auth)/`                    | `/sign-in`, `/consent`, `/account`, `/connect`                          |
+| `migrations/003_auth.sql`            | Sign-in and OAuth tables                                                |
+| `src/app/api/mcp/route.ts`           | The MCP endpoint                                                        |
+| `src/lib/server/rate-limit.ts`       | Fixed-window limits on the shared store, keyed by IP or user            |
+| `src/lib/disclaimer.ts`              | Footer disclaimer and the stale-data notice, shared with MCP results    |
 
 Components are styled with CSS Modules (`*.module.css` next to each component; class
 names are scoped to that file). Colors are CSS variables in `src/app/globals.css`, redefined

@@ -1,6 +1,6 @@
 # Spec: MCP server, OAuth and the site redesign
 
-Status: draft (rev 1) · Owner: QuinnJL04 · 2026-12-31 · Builds on `real-data-and-model.md`
+Status: draft (rev 2: matches M1 and M2 as built) · Owner: QuinnJL04 · 2026-12-31 · Builds on `real-data-and-model.md`
 
 ## 1. Goal
 
@@ -35,9 +35,12 @@ strangers.
 
 ### 3.1 Transport
 
-- Route `src/app/api/mcp/[transport]/route.ts` using Vercel's `mcp-handler` package (it
-  wraps `@modelcontextprotocol/sdk`). **Streamable HTTP only**; no SSE transport, no Redis
-  session state (tools are stateless).
+- Route `src/app/api/mcp/route.ts` (no `[transport]` segment: `mcp-handler` 2.6.0 ignores
+  the path) using Vercel's `mcp-handler` 2.6.0 on the v2 MCP SDK
+  (`@modelcontextprotocol/server` 2.6.0; tests use `@modelcontextprotocol/client` 2.6.0).
+  It speaks protocol 2026-07-28 and falls back to 2025-era Streamable HTTP for older
+  clients. **Streamable HTTP only**; no SSE transport, no Redis session state (tools are
+  stateless).
 - Server info: name `penn-track`, version from `package.json`.
 - `maxDuration = 30`.
 
@@ -48,12 +51,12 @@ time (`2026-12-31T17:42:00-05:00`), plus the original UTC `departsAt`. Every res
 `structuredContent` (declared `outputSchema`) **and** a short text rendering for clients
 that only read text.
 
-| Tool             | Input                                                                                                                                                                  | Output                                                                                                   |
-| ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
-| `get_departures` | `windowMinutes?` (15–240, default 60), `line?` (code from §3.2 of the data spec, or a name), `destination?` (substring, case-insensitive), `limit?` (1–50, default 20) | `{ station, fetchedAt, notice?, disclaimer, departures: DepartureOut[] }`                                |
-| `get_train`      | `trainNumber` (string, 1–5 digits)                                                                                                                                     | the matching `DepartureOut` on today's board, or `isError` "Train N isn't on the board"                  |
-| `get_track`      | `trainNumber`                                                                                                                                                          | `{ trainNumber, posted: string \| null, predicted: {track,p}[], model, fetchedAt, notice?, disclaimer }` |
-| `list_lines`     | none                                                                                                                                                                   | `[{ code, name, color }]` for lines on the current board                                                 |
+| Tool             | Input                                                                                                                                                                  | Output                                                                                                       |
+| ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| `get_departures` | `windowMinutes?` (15–240, default 60), `line?` (code from §3.2 of the data spec, or a name), `destination?` (substring, case-insensitive), `limit?` (1–50, default 20) | `{ station, fetchedAt, notice?, disclaimer, departures: DepartureOut[] }`                                    |
+| `get_train`      | `trainNumber` (string, 1–5 digits)                                                                                                                                     | the matching `DepartureOut` plus `fetchedAt, notice?, disclaimer`, or `isError` "Train N isn't on the board" |
+| `get_track`      | `trainNumber`                                                                                                                                                          | `{ trainNumber, posted: string \| null, predicted: {track,p}[], model, fetchedAt, notice?, disclaimer }`     |
+| `list_lines`     | none                                                                                                                                                                   | `{ fetchedAt, notice?, disclaimer, lines: [{ code, name, color }] }` for lines on the current board          |
 
 `DepartureOut = { trainNumber, line, lineCode, destination, departsAt, departsAtLocal,
 status, delayMin?, track: { kind: 'posted', track } | { kind: 'predicted', tracks, estimate: true } | { kind: 'unknown' }, source }`.
@@ -68,37 +71,48 @@ Tool annotations: all four are `readOnlyHint: true`, `openWorldHint: false`.
   No Next imports, fully unit-tested against the real fixture and the mock board.
 - `src/lib/mcp/server.ts`: registers the tools on an `McpServer`, gets the board through
   `getBoard()`.
-- `src/app/api/mcp/[transport]/route.ts`: the handler, wrapped by auth (§4) and the rate
-  limit (§5).
+- `src/lib/mcp/guard.ts`: the gate (§4.7) and the rate limit (§5) in front of the handler.
+- `src/app/api/mcp/route.ts`: the handler, wrapped by both.
 
 ### 3.4 Before auth exists
 
-M1 ships **closed**: the route answers 401 to everything unless `MCP_DEV_OPEN=1` **and**
-`NODE_ENV !== 'production'`. That lets M1 merge and be tested locally with the MCP
-Inspector before M2 lands. `MCP_DEV_OPEN` is refused (startup error) in production.
+M1 shipped **closed**: the route answered 401 to everything unless `MCP_DEV_OPEN=1` **and**
+`NODE_ENV !== 'production'`. M2 replaced that gate with OAuth and removed `MCP_DEV_OPEN`;
+local testing uses the dev sign-in (§4.5) instead.
 
 ## 4. OAuth (PR M2)
 
 ### 4.1 Roles
 
 - **Resource server**: `/api/mcp`.
-- **Authorization server**: the same app, using **Better Auth** with its MCP / OAuth
-  provider plugin (use whichever plugin current Better Auth docs recommend for MCP; verify
-  against the docs, don't rely on memory). Chosen because it runs inside the app, stores
-  everything in the Neon database we already have, and supports what MCP clients need
-  without a third-party account.
+- **Authorization server**: the same app, using **Better Auth 1.7.32** with
+  **`@better-auth/mcp` 1.7.32**, the plugin Better Auth's docs recommend for MCP (it is the
+  OAuth 2.1 Provider plugin, `@better-auth/oauth-provider`, configured for MCP), plus the
+  JWT plugin for token signing keys. Mounted at `/api/auth`, so the issuer is
+  `<origin>/api/auth`. Chosen because it runs inside the app, stores everything in the Neon
+  database we already have, and supports what MCP clients need without a third-party
+  account.
 - **Identity**: users sign in with **GitHub** (a GitHub OAuth App the owner creates, §8).
 
 ### 4.2 What MCP clients need (MCP authorization spec, 2025-06-18 or later)
 
-- `GET /.well-known/oauth-protected-resource` (RFC 9728): `resource` = the MCP URL,
-  `authorization_servers` = [the site origin].
-- `GET /.well-known/oauth-authorization-server` (RFC 8414) metadata.
-- 401 from `/api/mcp` carries `WWW-Authenticate: Bearer resource_metadata="<url>"`.
+- `GET /.well-known/oauth-protected-resource/api/mcp` (RFC 9728, path-inserted; also served
+  at the bare root): `resource` = the MCP URL, `authorization_servers` = [the issuer,
+  `<origin>/api/auth`], `scopes_supported` = [`mcp:read`].
+- `GET /.well-known/oauth-authorization-server/api/auth` (RFC 8414 for the issuer's path;
+  the same document is also served at the bare root for clients that only look there).
+- 401 from `/api/mcp` carries
+  `WWW-Authenticate: Bearer resource_metadata="<origin>/.well-known/oauth-protected-resource/api/mcp"`
+  (plus `error="invalid_token"` when a token was presented and failed).
 - **Dynamic client registration** (RFC 7591), because agent clients register themselves.
 - **Authorization code + PKCE (S256)** only. No implicit, no password grant.
 - Tokens are **audience-bound** to the MCP resource (RFC 8707 `resource` parameter) and
-  checked on every request. Access token lifetime 1 h; refresh tokens 30 days, rotated.
+  checked on every request. Access token lifetime 1 h; refresh tokens 30 days, rotated
+  (strict: reusing a rotated refresh token revokes the family; Better Auth's MCP default of
+  a 30 s reuse window is turned off).
+- Scopes: `mcp:read` (needed by the tools) and `offline_access` (a refresh token). The
+  server adds `offline_access` to every authorization request, so clients that ask only for
+  `mcp:read` still get a refresh token.
 - A consent screen: "<client name> wants to read Penn Track departures" with Allow/Deny,
   shown once per client per user.
 
@@ -122,22 +136,55 @@ Inspector before M2 lands. `MCP_DEV_OPEN` is refused (startup error) in producti
 
 ### 4.5 Storage and env
 
-- `migrations/003_auth.sql`: Better Auth's tables (generate with its CLI, then commit the
-  SQL), plus whatever the OAuth plugin needs.
+- `migrations/003_auth.sql`: Better Auth's tables plus the MCP/OAuth provider's and the JWT
+  plugin's (generated with `npx auth@1.7.32 generate --config scripts/auth-schema.config.ts`,
+  then reviewed: `IF NOT EXISTS`, one transaction). `user.githubLogin` holds the login the
+  allowlist is checked against.
+- Connection: node-postgres (`pg`) over TCP, because Better Auth's Kysely adapter needs
+  transactions, which Neon's HTTP driver (`db.ts`) lacks. On Vercel use Neon's pooled
+  connection string. Unit tests run Better Auth on PGlite through a small Pool shim.
 - Env: `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL`, `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET`,
-  `AUTH_ALLOWED_GITHUB_LOGINS`. All server-only, in `env.ts`.
+  `AUTH_ALLOWED_GITHUB_LOGINS`. All server-only, in `env.ts`. Sign-in is off (MCP answers 503) until the secret, the URL and `DATABASE_URL` are set.
 - **Local testing without GitHub**: `AUTH_DEV_LOGIN=1` adds a "Dev sign-in" button that
   signs in as a fixed user, only when `NODE_ENV !== 'production'`; refused in production
   like `MCP_DEV_OPEN`. Tests and e2e use it.
 
-### 4.6 Acceptance
+### 4.6 Acceptance (built: `scripts/mcp-oauth-e2e.mjs`, `e2e/mcp-oauth.test.ts`)
 
 An end-to-end script (`scripts/mcp-oauth-e2e.mjs`, also run in Playwright e2e) does what a
 real client does against a local server: unauthenticated call → 401 with the metadata
 header → fetch both metadata documents → register a client → authorization code + PKCE via
 the dev sign-in and the consent page → token → `tools/list` and `get_departures` succeed →
-revoke on `/account` → the next call is 401. Plus: a token minted for another audience is
-rejected; a non-allowlisted login is refused.
+refresh → revoke on `/account` → the next call is 401. Plus: a token minted for another
+audience is rejected; an expired token is rejected; a non-allowlisted login is refused
+(unit test with a mocked GitHub profile); the dev login is refused in production;
+registration and sign-in floods get 429. The MCP SDK client's own `OAuthClientProvider`
+completes the flow too.
+
+### 4.7 The gate, and revocation
+
+Access tokens are JWTs (`typ: at+jwt`) verified locally against the signing keys:
+signature, issuer, audience (`<origin>/api/mcp`), expiry and the `mcp:read` scope
+(Better Auth's `requireMcpAuth`). Because a JWT can't be revoked, the gate also checks, on
+every request, that the token's user is still allowlisted and that the user's consent for
+that client still exists and predates the token. Revoke on `/account` deletes the consent
+and revokes the client's refresh tokens, so the next call is 401 and refresh fails. The
+gate passes the caller on as `user:<id>` (rate limits) and as `req.auth` (tools see
+`ctx.http.authInfo`).
+
+### 4.8 Deviations from rev 1
+
+- The issuer is `<origin>/api/auth`, not the bare origin, so the RFC 8414 document's
+  canonical path is `/.well-known/oauth-authorization-server/api/auth`, and
+  `authorization_servers` names `<origin>/api/auth`.
+- The 401's `resource_metadata` is the path-inserted RFC 9728 URL
+  (`.../oauth-protected-resource/api/mcp`); the bare root serves the same document.
+- Client ID Metadata Documents (`@better-auth/cimd`), which MCP 2026-07-28 prefers over
+  DCR, are not enabled; DCR is enabled explicitly, as this spec asks. Adding CIMD later is
+  one plugin.
+- `offline_access` is always granted (§4.2), and `MCP_DEV_OPEN` was removed.
+- Clients that request `offline_access` themselves (the MCP SDK does) send
+  `prompt=consent`, so those see the consent screen on every authorization, not once.
 
 ## 5. Abuse limits (in M1 and M2)
 
@@ -218,9 +265,9 @@ notifications; a public, open MCP server.
 
 ## 10. Risks
 
-| Risk                                           | Mitigation                                                                                       |
-| ---------------------------------------------- | ------------------------------------------------------------------------------------------------ |
-| MCP auth spec and client support keep changing | Use maintained libraries (`mcp-handler`, Better Auth plugin); e2e script exercises the real flow |
-| A leaked token                                 | 1 h access tokens, rotated refresh tokens, revoke on `/account`, audience binding                |
-| Agents hammering the server                    | Per-user limits (§5); tools never reach NJT directly                                             |
-| Dev shortcuts reaching production              | `MCP_DEV_OPEN` and `AUTH_DEV_LOGIN` refused at startup when `NODE_ENV=production`, with tests    |
+| Risk                                           | Mitigation                                                                                          |
+| ---------------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| MCP auth spec and client support keep changing | Use maintained libraries (`mcp-handler`, Better Auth plugin); e2e script exercises the real flow    |
+| A leaked token                                 | 1 h access tokens, rotated refresh tokens, revoke on `/account` (immediate, §4.7), audience binding |
+| Agents hammering the server                    | Per-user limits (§5); tools never reach NJT directly                                                |
+| Dev shortcuts reaching production              | `AUTH_DEV_LOGIN` refused at startup (instrumentation hook) when `NODE_ENV=production`, with tests   |
