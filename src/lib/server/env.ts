@@ -37,18 +37,38 @@ export const DATABASE_URL = optional('DATABASE_URL');
 /** Bearer token required by /api/cron/log (Vercel Cron sends it automatically). */
 export const CRON_SECRET = optional('CRON_SECRET');
 
+// Sign-in for the MCP server (spec mcp-oauth-site.md §4.5). Better Auth issues the OAuth
+// tokens; GitHub is the only identity provider. Sign-in is off unless the secret, the public
+// URL and the database are all set (lib/auth/server.ts).
+
+/** Signs sessions and the OAuth signed queries. Generate with: openssl rand -base64 32 */
+export const BETTER_AUTH_SECRET = optional('BETTER_AUTH_SECRET');
+/** The site's public origin, e.g. https://penn-track.example. The MCP resource is <this>/api/mcp. */
+export const BETTER_AUTH_URL = optional('BETTER_AUTH_URL');
+/** The GitHub OAuth App's credentials. Without them only the dev sign-in exists. */
+export const GITHUB_CLIENT_ID = optional('GITHUB_CLIENT_ID');
+export const GITHUB_CLIENT_SECRET = optional('GITHUB_CLIENT_SECRET');
+/** GitHub logins allowed to sign in, comma-separated, case-insensitive. Default: QuinnJL04. */
+export const AUTH_ALLOWED_GITHUB_LOGINS = process.env.AUTH_ALLOWED_GITHUB_LOGINS ?? 'QuinnJL04';
+
 /**
- * MCP_DEV_OPEN=1 opens /api/mcp without sign-in, for local testing before OAuth lands
- * (spec mcp-oauth-site.md §3.4). Any value is refused in production: the server won't start,
- * so a dev shortcut can never reach a deployment.
+ * A development-only switch: true when `name` is "1". Any value at all is refused in
+ * production (the server won't start), so a dev shortcut can never reach a deployment.
  */
-export function mcpDevOpen(env: Record<string, string | undefined> = process.env): boolean {
-	const value = env.MCP_DEV_OPEN;
+export function devOnlyFlag(
+	name: string,
+	env: Record<string, string | undefined> = process.env
+): boolean {
+	const value = env[name];
 	if (!value) return false;
 	if (env.NODE_ENV === 'production') {
-		throw new Error('MCP_DEV_OPEN is for local development only; unset it in production');
+		throw new Error(`${name} is for local development only; unset it in production`);
 	}
 	return value === '1';
 }
 
-export const MCP_DEV_OPEN = mcpDevOpen();
+/**
+ * AUTH_DEV_LOGIN=1 adds a "Dev sign-in" button that signs in as a fixed local user without
+ * GitHub, so the OAuth flow can be tested locally and in e2e (spec §4.5).
+ */
+export const AUTH_DEV_LOGIN = devOnlyFlag('AUTH_DEV_LOGIN');

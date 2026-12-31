@@ -13,6 +13,14 @@ export const MCP_REQUEST_LIMITS: readonly RateWindow[] = [
 	{ name: 'day', max: 5_000, ms: 24 * 60 * 60_000 }
 ];
 
+/** OAuth client registrations: 10 an hour per IP. */
+export const REGISTRATION_LIMITS: readonly RateWindow[] = [
+	{ name: 'hour', max: 10, ms: 60 * 60_000 }
+];
+
+/** Sign-in attempts: 20 an hour per IP. */
+export const SIGN_IN_LIMITS: readonly RateWindow[] = [{ name: 'hour', max: 20, ms: 60 * 60_000 }];
+
 export type RateDecision = { ok: true } | { ok: false; retryAfterSec: number; window: string };
 
 export type RateLimiter = (subject: string) => Promise<RateDecision>;

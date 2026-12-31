@@ -1,41 +1,45 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { mcpDevOpen } from './env';
+import { devOnlyFlag } from './env';
 
-describe('mcpDevOpen', () => {
+// AUTH_DEV_LOGIN signs in without GitHub. It must never work in production (spec
+// mcp-oauth-site.md §4.5, §10): any value there stops the server from starting.
+
+describe('devOnlyFlag (AUTH_DEV_LOGIN)', () => {
 	afterEach(() => {
 		vi.unstubAllEnvs();
 		vi.resetModules();
 	});
 
-	it('is closed unless MCP_DEV_OPEN=1 outside production', () => {
-		expect(mcpDevOpen({})).toBe(false);
-		expect(mcpDevOpen({ NODE_ENV: 'development' })).toBe(false);
-		expect(mcpDevOpen({ NODE_ENV: 'development', MCP_DEV_OPEN: '' })).toBe(false);
-		expect(mcpDevOpen({ NODE_ENV: 'development', MCP_DEV_OPEN: 'true' })).toBe(false);
-		expect(mcpDevOpen({ NODE_ENV: 'development', MCP_DEV_OPEN: '1' })).toBe(true);
-		expect(mcpDevOpen({ NODE_ENV: 'test', MCP_DEV_OPEN: '1' })).toBe(true);
+	it('is off unless set to 1 outside production', () => {
+		const flag = (env: Record<string, string>) => devOnlyFlag('AUTH_DEV_LOGIN', env);
+		expect(flag({})).toBe(false);
+		expect(flag({ NODE_ENV: 'development' })).toBe(false);
+		expect(flag({ NODE_ENV: 'development', AUTH_DEV_LOGIN: '' })).toBe(false);
+		expect(flag({ NODE_ENV: 'development', AUTH_DEV_LOGIN: 'true' })).toBe(false);
+		expect(flag({ NODE_ENV: 'development', AUTH_DEV_LOGIN: '1' })).toBe(true);
+		expect(flag({ NODE_ENV: 'test', AUTH_DEV_LOGIN: '1' })).toBe(true);
 	});
 
 	it('refuses any value in production', () => {
-		expect(mcpDevOpen({ NODE_ENV: 'production' })).toBe(false);
+		expect(devOnlyFlag('AUTH_DEV_LOGIN', { NODE_ENV: 'production' })).toBe(false);
 		for (const value of ['1', '0', 'true']) {
-			expect(() => mcpDevOpen({ NODE_ENV: 'production', MCP_DEV_OPEN: value })).toThrow(
-				/MCP_DEV_OPEN/
-			);
+			expect(() =>
+				devOnlyFlag('AUTH_DEV_LOGIN', { NODE_ENV: 'production', AUTH_DEV_LOGIN: value })
+			).toThrow(/AUTH_DEV_LOGIN is for local development only/);
 		}
 	});
 
 	it('stops the server from starting in production', async () => {
 		vi.stubEnv('NODE_ENV', 'production');
-		vi.stubEnv('MCP_DEV_OPEN', '1');
+		vi.stubEnv('AUTH_DEV_LOGIN', '1');
 		vi.resetModules();
-		await expect(import('./env')).rejects.toThrow(/MCP_DEV_OPEN/);
+		await expect(import('./env')).rejects.toThrow(/AUTH_DEV_LOGIN/);
 	});
 
 	it('reads the flag at startup outside production', async () => {
 		vi.stubEnv('NODE_ENV', 'development');
-		vi.stubEnv('MCP_DEV_OPEN', '1');
+		vi.stubEnv('AUTH_DEV_LOGIN', '1');
 		vi.resetModules();
-		expect((await import('./env')).MCP_DEV_OPEN).toBe(true);
+		expect((await import('./env')).AUTH_DEV_LOGIN).toBe(true);
 	});
 });

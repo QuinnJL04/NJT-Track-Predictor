@@ -7,11 +7,12 @@ import { DISCLAIMER } from '@/lib/disclaimer';
 import { memoryStore } from '@/lib/server/kv';
 import { normalize, type NjtStationInfo } from '@/lib/server/njt-normalize';
 import { MCP_REQUEST_LIMITS, rateLimiter } from '@/lib/server/rate-limit';
-import { devOpenGate, guarded } from './guard';
+import { guarded, type Gate } from './guard';
 import { pennTrackMcpHandler, type ServerDeps } from './server';
 
 // The whole endpoint as the route builds it (gate → rate limit → mcp-handler), driven by the
-// real MCP client over Streamable HTTP, with fetch pointed straight at the handler.
+// real MCP client over Streamable HTTP, with fetch pointed straight at the handler. The OAuth
+// gate itself is tested in oauth.spec.ts; here a stand-in lets everyone in, or no one.
 
 const FETCHED = Date.parse('2026-12-05T22:11:00Z');
 const board: BoardSnapshot = normalize(
@@ -25,6 +26,13 @@ const board: BoardSnapshot = normalize(
 );
 const URL_ = 'http://localhost/api/mcp';
 
+const openGate: Gate = () => ({ subject: 'test' });
+const closedGate: Gate = () =>
+	Response.json(
+		{ error: 'unauthorized' },
+		{ status: 401, headers: { 'www-authenticate': 'Bearer realm="test"' } }
+	);
+
 function endpoint(opts: { open?: boolean; deps?: Partial<ServerDeps>; limit?: number } = {}) {
 	const deps: ServerDeps = {
 		getBoard: async () => board,
@@ -37,7 +45,7 @@ function endpoint(opts: { open?: boolean; deps?: Partial<ServerDeps>; limit?: nu
 		: MCP_REQUEST_LIMITS;
 	return guarded(
 		pennTrackMcpHandler(deps),
-		devOpenGate(opts.open ?? true),
+		(opts.open ?? true) ? openGate : closedGate,
 		rateLimiter(memoryStore(), 'mcp', windows)
 	);
 }
@@ -149,7 +157,7 @@ describe('the MCP endpoint', () => {
 		await client.close();
 	});
 
-	it('answers 401 to everything while closed', async () => {
+	it('lets the gate answer for the handler', async () => {
 		const closed = endpoint({ open: false });
 		const res = await closed(post(initialize));
 		expect(res.status).toBe(401);
