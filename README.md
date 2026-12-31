@@ -33,6 +33,27 @@ suite in `e2e/` against the mock dev server, in Chromium at phone (390×844) and
 (1280×800) sizes (first time: `npx playwright install chromium`). CI
 (`.github/workflows/ci.yml`) runs lint, check, unit tests, build and e2e on every push and PR.
 
+## MCP server
+
+The board is also an MCP server at `/api/mcp` (Streamable HTTP, stateless), with four
+read-only tools: `get_departures`, `get_train`, `get_track` and `list_lines`
+(`docs/spec/mcp-oauth-site.md` §3). Tools read the same cached board as the site, so they
+never call NJ Transit themselves. Each result has structured content and a short text
+rendering, and carries `fetchedAt`, the disclaimer and, past 60 s, the "may not be real
+time" notice.
+
+Until OAuth lands the endpoint answers 401 to everything. To try it locally:
+
+```bash
+DATA_SOURCE=mock MCP_DEV_OPEN=1 npm run dev
+npm run mcp:smoke -- http://localhost:3000/api/mcp   # initialize, list, call each tool
+npx @modelcontextprotocol/inspector --cli http://localhost:3000/api/mcp --transport http --method tools/list
+```
+
+`MCP_DEV_OPEN` is refused in production: the server won't start with it set. Requests are
+limited to 60 a minute and 5,000 a day per caller (by IP for now), with 429 and
+`Retry-After` past that.
+
 ## How it fits together
 
 | Path                                 | What                                                                   |
@@ -60,6 +81,12 @@ suite in `e2e/` against the mock dev server, in Chromium at phone (390×844) and
 | `src/lib/server/labels.ts`           | Station schedule → track labels (departed trains), nightly run logic   |
 | `src/app/api/cron/labels/route.ts`   | Cron target: records labels at 23:20 / 01:50 New York time             |
 | `scripts/export-data.mjs`            | `npm run data:export`: labels and observations to CSV                  |
+| `src/lib/mcp/tools.ts`               | MCP tools as pure functions of the board, with their zod schemas       |
+| `src/lib/mcp/server.ts`              | Registers the tools on the MCP server; reads the board via `getBoard`  |
+| `src/lib/mcp/guard.ts`               | Gate (401 until OAuth) and rate limit in front of the MCP handler      |
+| `src/app/api/mcp/route.ts`           | The MCP endpoint                                                       |
+| `src/lib/server/rate-limit.ts`       | Fixed-window limits on the shared store, keyed by IP or user           |
+| `src/lib/disclaimer.ts`              | Footer disclaimer and the stale-data notice, shared with MCP results   |
 
 Components are styled with CSS Modules (`*.module.css` next to each component; class
 names are scoped to that file). Colors are CSS variables in `src/app/globals.css`, redefined
