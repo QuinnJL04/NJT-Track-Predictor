@@ -1,4 +1,5 @@
 import type { BoardSnapshot } from '@/lib/types';
+import { nyDate } from '@/lib/time';
 import type { KvStore } from './kv';
 import type { BoardSource } from './source';
 
@@ -147,9 +148,7 @@ export function sharedToken(
 export class BudgetExhaustedError extends Error {}
 
 /** Today's date in New York as YYYY-MM-DD; NJT's daily limits follow its own calendar day. */
-export function newYorkDay(ms: number): string {
-	return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York' }).format(ms);
-}
+export const newYorkDay = (ms: number): string => nyDate(ms);
 
 /**
  * Counts upstream calls per New York calendar day across instances. Warns at `warnAt` and

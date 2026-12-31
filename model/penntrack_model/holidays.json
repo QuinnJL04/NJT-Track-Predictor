@@ -1,0 +1,62 @@
+{
+	"about": "Operating days (spec §3.1) on which NJ Transit rail runs something other than its normal timetable for that day of the week. They are left out of training and evaluation. Shared by penntrack_model/holidays.py and src/lib/holidays.ts. 'holiday': weekend or major-holiday schedule; 'modified': weekday schedule with early-getaway or extra service. 2026 dates follow NJT's service advisories; 2027 dates follow the same pattern and should be checked against njtransit.com when NJT announces them.",
+	"days": [
+		{ "date": "2026-01-01", "name": "New Year's Day", "kind": "holiday" },
+		{
+			"date": "2026-05-22",
+			"name": "Friday before Memorial Day (early getaway)",
+			"kind": "modified"
+		},
+		{ "date": "2026-05-25", "name": "Memorial Day", "kind": "holiday" },
+		{
+			"date": "2026-07-02",
+			"name": "Day before Independence Day observed (early getaway)",
+			"kind": "modified"
+		},
+		{ "date": "2026-07-03", "name": "Independence Day (observed)", "kind": "holiday" },
+		{ "date": "2026-09-04", "name": "Friday before Labor Day (early getaway)", "kind": "modified" },
+		{ "date": "2026-09-07", "name": "Labor Day", "kind": "holiday" },
+		{ "date": "2026-11-25", "name": "Day before Thanksgiving (early getaway)", "kind": "modified" },
+		{ "date": "2026-11-26", "name": "Thanksgiving Day", "kind": "holiday" },
+		{
+			"date": "2026-11-27",
+			"name": "Day after Thanksgiving (enhanced weekend schedule)",
+			"kind": "holiday"
+		},
+		{ "date": "2026-12-24", "name": "Christmas Eve (early getaway)", "kind": "modified" },
+		{ "date": "2026-12-25", "name": "Christmas Day", "kind": "holiday" },
+		{
+			"date": "2026-12-31",
+			"name": "New Year's Eve (early getaway and late service)",
+			"kind": "modified"
+		},
+		{ "date": "2027-01-01", "name": "New Year's Day", "kind": "holiday" },
+		{
+			"date": "2027-05-28",
+			"name": "Friday before Memorial Day (early getaway)",
+			"kind": "modified"
+		},
+		{ "date": "2027-05-31", "name": "Memorial Day", "kind": "holiday" },
+		{
+			"date": "2027-07-02",
+			"name": "Friday before Independence Day (early getaway)",
+			"kind": "modified"
+		},
+		{ "date": "2027-07-05", "name": "Independence Day (observed)", "kind": "holiday" },
+		{ "date": "2027-09-03", "name": "Friday before Labor Day (early getaway)", "kind": "modified" },
+		{ "date": "2027-09-06", "name": "Labor Day", "kind": "holiday" },
+		{ "date": "2027-11-24", "name": "Day before Thanksgiving (early getaway)", "kind": "modified" },
+		{ "date": "2027-11-25", "name": "Thanksgiving Day", "kind": "holiday" },
+		{
+			"date": "2027-11-26",
+			"name": "Day after Thanksgiving (enhanced weekend schedule)",
+			"kind": "holiday"
+		},
+		{ "date": "2027-12-24", "name": "Christmas Eve (observed holiday)", "kind": "modified" },
+		{
+			"date": "2027-12-31",
+			"name": "New Year's Eve (early getaway and late service)",
+			"kind": "modified"
+		}
+	]
+}

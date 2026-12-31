@@ -1,49 +1,99 @@
+/*
+ * Design tokens. Every page (the board, and later /connect, /sign-in, /consent, /account)
+ * builds on these variables rather than on raw colors or sizes.
+ *
+ * Dark is the default theme; light applies when <html data-theme="light">.
+ * Text tokens meet WCAG AA (4.5:1) on --bg, --surface and --surface-2 in both themes.
+ */
 :root {
-	color-scheme: light dark;
+	/* Type */
+	--font-sans:
+		var(--font-geist-sans), system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif;
+	--font-mono: var(--font-geist-mono), ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
+	--text-xs: 0.6875rem; /* 11px: labels, column heads */
+	--text-sm: 0.8125rem; /* 13px: meta, footer */
+	--text-md: 0.9375rem; /* 15px: body */
+	--text-lg: 1.125rem; /* 18px: destinations */
+	--text-xl: 1.375rem; /* 22px: times, headings */
+	--tracking-label: 0.08em; /* uppercase mono labels */
 
-	--paper: #f6f5f2;
-	--surface: #ffffff;
-	--ink: #111214;
-	--ink-2: #2a2c30;
-	--muted: #5e6168;
-	--rule: #e4e2dd;
-	--dash: #6b6e75;
-	--fresh: #ffb000;
+	/* Space, shape, layout */
+	--space-1: 0.25rem;
+	--space-2: 0.5rem;
+	--space-3: 0.75rem;
+	--space-4: 1rem;
+	--space-5: 1.5rem;
+	--space-6: 2rem;
+	--radius-s: 4px;
+	--radius-m: 6px;
+	--radius-l: 10px;
+	--gutter: 1rem;
+	--col: 70rem; /* the board */
+	--col-narrow: 34rem; /* forms and short pages */
+	--hairline: 1px solid var(--line);
 
-	--delay-bg: #fff1d6;
-	--delay-ink: #7a4a00;
-	--cancel-bg: #fde3e1;
-	--cancel-ink: #9b1c13;
-	--boarding-bg: #e3f5e8;
-	--boarding-ink: #0d6b30;
-
-	--skeleton: #e9e7e2;
-
-	--font: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
-	--gutter: 16px;
-	--col: 680px;
+	/* Motion */
+	--ease-out: cubic-bezier(0.2, 0.7, 0.2, 1);
+	--flash-ms: 2400ms;
 }
 
-@media (prefers-color-scheme: dark) {
+@media (min-width: 48rem) {
 	:root {
-		--paper: #0e0f11;
-		--surface: #17191c;
-		--ink: #f4f4f2;
-		--ink-2: #d9dadc;
-		--muted: #9a9da4;
-		--rule: #2a2d31;
-		--dash: #8c9097;
-		--fresh: #ffc233;
-
-		--delay-bg: #3a2a0c;
-		--delay-ink: #ffcf7a;
-		--cancel-bg: #3d1513;
-		--cancel-ink: #ff9a90;
-		--boarding-bg: #0f3a1e;
-		--boarding-ink: #7ee2a1;
-
-		--skeleton: #22252a;
+		--gutter: 1.5rem;
 	}
+}
+
+/* Dark (default) */
+:root {
+	color-scheme: dark;
+
+	--bg: #0a0c0f;
+	--surface: #111418;
+	--surface-2: #181c21;
+	--line: #232930;
+	--line-strong: #3a424c;
+	--text: #eef1f4;
+	--text-2: #c4cad2;
+	--text-3: #8f98a3;
+	--accent: #ffb224; /* signal amber: highlights and focus of attention */
+	--accent-soft: rgb(255 178 36 / 0.14);
+	--focus: #7cc0ff;
+
+	--live: #3ddc84;
+	--ok-bg: rgb(61 220 132 / 0.13);
+	--ok-ink: #6ee7a3;
+	--warn-bg: rgb(255 178 36 / 0.14);
+	--warn-ink: #ffc766;
+	--danger-bg: rgb(255 107 94 / 0.15);
+	--danger-ink: #ff9b90;
+
+	--skeleton: #1a1e24;
+}
+
+:root[data-theme='light'] {
+	color-scheme: light;
+
+	--bg: #f4f5f6;
+	--surface: #ffffff;
+	--surface-2: #eceef1;
+	--line: #dde1e6;
+	--line-strong: #b7bec7;
+	--text: #0c0f12;
+	--text-2: #2b323a;
+	--text-3: #58616c;
+	--accent: #c77700;
+	--accent-soft: rgb(255 170 0 / 0.16);
+	--focus: #0a5bd3;
+
+	--live: #108a3e;
+	--ok-bg: #dcf2e4;
+	--ok-ink: #0a6a31;
+	--warn-bg: #fcecd0;
+	--warn-ink: #774600;
+	--danger-bg: #fbe0dd;
+	--danger-ink: #a0160d;
+
+	--skeleton: #e6e9ed;
 }
 
 *,
@@ -54,21 +104,47 @@
 
 html {
 	-webkit-text-size-adjust: 100%;
+	background: var(--bg);
 }
 
 body {
 	margin: 0;
-	background: var(--paper);
-	color: var(--ink);
-	font-family: var(--font);
-	font-size: 16px;
-	line-height: 1.3;
+	min-height: 100dvh;
+	background: var(--bg);
+	color: var(--text);
+	font-family: var(--font-sans);
+	font-size: var(--text-md);
+	line-height: 1.4;
 	-webkit-font-smoothing: antialiased;
+	-moz-osx-font-smoothing: grayscale;
 }
 
-button {
+button,
+input,
+select,
+textarea {
 	font: inherit;
 	color: inherit;
+}
+
+a {
+	color: var(--text);
+	text-decoration-color: var(--line-strong);
+	text-underline-offset: 0.2em;
+}
+
+a:hover {
+	text-decoration-color: currentColor;
+}
+
+:focus-visible {
+	outline: 2px solid var(--focus);
+	outline-offset: 2px;
+	border-radius: var(--radius-s);
+}
+
+::selection {
+	background: var(--accent-soft);
 }
 
 .visually-hidden {

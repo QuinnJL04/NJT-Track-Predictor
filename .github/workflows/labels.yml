@@ -1,0 +1,40 @@
+# Records the track each departed train used (track_labels) by calling /api/cron/labels,
+# which reads NJT's station schedule under the labels share of its 5-a-day limit.
+# Targets 23:20 and 01:50 New York time. GitHub cron runs in UTC without DST, so each
+# target has a line for both offsets (EDT, EST); the route runs only within 40 minutes of
+# a target in New York time, and only once per target a night, so the other line is a no-op.
+# Setup: repo variable LABELS_URL (https://<app>/api/cron/labels) and secret CRON_SECRET.
+name: Track labels
+
+on:
+  schedule:
+    - cron: '20 3,4 * * *'
+    - cron: '50 5,6 * * *'
+  workflow_dispatch:
+    inputs:
+      force:
+        description: Run outside the nightly windows (still within the daily call budget)
+        type: boolean
+        default: false
+
+concurrency:
+  group: track-labels
+  cancel-in-progress: false
+
+jobs:
+  label:
+    if: vars.LABELS_URL != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Call the label route
+        env:
+          LABELS_URL: ${{ vars.LABELS_URL }}
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+          FORCE: ${{ inputs.force && '1' || '' }}
+        run: |
+          url="$LABELS_URL"
+          if [ -n "$FORCE" ]; then url="$url?force=1"; fi
+          curl --fail-with-body -sS --max-time 60 \
+            -H "Authorization: Bearer $CRON_SECRET" "$url"
+          echo

@@ -3,6 +3,7 @@ import { join } from 'node:path';
 import { PGlite } from '@electric-sql/pglite';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { BoardSnapshot, Departure, TrackInfo } from '@/lib/types';
+import { PREDICTION_MODEL } from '@/lib/predict/model';
 import { logSnapshot, toRow, upsertQuery, type Db } from './observations';
 
 const MIGRATION = readFileSync(
@@ -23,11 +24,13 @@ function departure(overrides: Partial<Departure> = {}): Departure {
 		id: '3847-20261030',
 		trainNumber: '3847',
 		line: 'Northeast Corridor',
+		lineCode: 'NE',
 		lineColor: '#EF3E33',
 		destination: 'Trenton &#9992',
 		departsAt: '2026-10-30T23:42:00.000Z',
 		status: 'on_time',
 		track: PREDICTED,
+		source: 'live',
 		...overrides
 	};
 }
@@ -50,7 +53,7 @@ describe('toRow', () => {
 			first_seen_at: '2026-10-30T23:20:00.000Z',
 			last_seen_at: '2026-10-30T23:20:00.000Z',
 			first_prediction: PREDICTED.tracks,
-			prediction_model: 'stub',
+			prediction_model: PREDICTION_MODEL,
 			first_posted_track: null,
 			track_posted_at: null,
 			posted_track: null,
@@ -142,6 +145,22 @@ describe('logSnapshot (in-memory Postgres)', () => {
 		expect(queries).toBe(0);
 	});
 
+	it('logs only live departures, never timetable rows', async () => {
+		const scheduled = departure({
+			trainNumber: '3899',
+			departsAt: '2026-10-31T01:42:00.000Z',
+			status: 'scheduled',
+			source: 'schedule'
+		});
+		expect(await logSnapshot(db, board('2026-10-30T23:20:00.000Z', departure(), scheduled))).toBe(
+			1
+		);
+		expect((await rows()).map((r) => r.train_number)).toEqual(['3847']);
+
+		expect(await logSnapshot(db, board('2026-10-30T23:21:00.000Z', scheduled))).toBe(0);
+		expect(queries).toBe(1);
+	});
+
 	it('follows one train from first sight to a posted track in a single row', async () => {
 		const t1 = '2026-10-30T23:20:00.000Z';
 		const t2 = '2026-10-30T23:22:00.000Z';
@@ -164,7 +183,7 @@ describe('logSnapshot (in-memory Postgres)', () => {
 				first_seen_at: at(t1),
 				last_seen_at: at(t4),
 				first_prediction: PREDICTED.tracks,
-				prediction_model: 'stub',
+				prediction_model: PREDICTION_MODEL,
 				first_posted_track: '5',
 				track_posted_at: at(t3),
 				posted_track: '6',

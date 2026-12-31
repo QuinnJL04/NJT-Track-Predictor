@@ -1,0 +1,169 @@
+.header {
+	position: sticky;
+	top: 0;
+	z-index: 2;
+	background: var(--bg);
+	border-bottom: var(--hairline);
+}
+
+.bar {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) auto auto;
+	grid-template-areas:
+		'station clock toggle'
+		'signal picker picker';
+	align-items: center;
+	column-gap: var(--space-3);
+	row-gap: var(--space-2);
+	max-width: var(--col);
+	margin: 0 auto;
+	padding: var(--space-3) var(--gutter);
+	padding-top: max(var(--space-3), env(safe-area-inset-top));
+}
+
+.station {
+	grid-area: station;
+	min-width: 0;
+}
+
+.title {
+	margin: 0;
+	font-size: var(--text-lg);
+	font-weight: 650;
+	letter-spacing: -0.015em;
+	line-height: 1.2;
+	white-space: nowrap;
+}
+
+.sub {
+	margin: 0.125rem 0 0;
+	font-family: var(--font-mono);
+	font-size: 0.625rem;
+	font-weight: 500;
+	letter-spacing: var(--tracking-label);
+	text-transform: uppercase;
+	color: var(--text-3);
+	white-space: nowrap;
+}
+
+.signal {
+	grid-area: signal;
+	display: flex;
+	align-items: center;
+	gap: var(--space-2);
+	min-width: 0;
+	margin: 0;
+	font-family: var(--font-mono);
+	font-size: var(--text-xs);
+	white-space: nowrap;
+	color: var(--text-3);
+}
+
+.dot {
+	flex: none;
+	width: 0.5rem;
+	height: 0.5rem;
+	border-radius: 50%;
+	background: var(--text-3);
+}
+
+.state {
+	font-weight: 600;
+	letter-spacing: var(--tracking-label);
+	text-transform: uppercase;
+	color: var(--text-2);
+}
+
+.age {
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+/* Phones: "LIVE 12 s ago". The word stays for screen readers. */
+@media (max-width: 29.99rem) {
+	.ageWord {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		overflow: hidden;
+		clip: rect(0 0 0 0);
+		white-space: nowrap;
+	}
+}
+
+.signal[data-signal='live'] .dot {
+	background: var(--live);
+	box-shadow: 0 0 0 3px var(--ok-bg);
+}
+
+.signal[data-signal='polling'] .dot {
+	background: var(--accent);
+}
+
+.signal[data-signal='stale'] .dot,
+.signal[data-signal='stale'] .state {
+	color: var(--warn-ink);
+	background: none;
+}
+
+.signal[data-signal='stale'] .dot {
+	background: var(--warn-ink);
+}
+
+.signal[data-signal='offline'] .dot {
+	background: var(--danger-ink);
+}
+
+.signal[data-signal='offline'] .state {
+	color: var(--danger-ink);
+}
+
+.clock {
+	grid-area: clock;
+	margin: 0;
+	font-family: var(--font-mono);
+	font-size: var(--text-lg);
+	font-weight: 500;
+	font-variant-numeric: tabular-nums;
+	letter-spacing: -0.03em;
+	white-space: nowrap;
+}
+
+.period {
+	font-size: 0.625rem;
+	font-weight: 600;
+	letter-spacing: var(--tracking-label);
+	color: var(--text-3);
+}
+
+.picker {
+	grid-area: picker;
+	justify-self: end;
+}
+
+.toggle {
+	grid-area: toggle;
+}
+
+@media (min-width: 48rem) {
+	.bar {
+		grid-template-columns: auto minmax(0, 1fr) auto auto auto;
+		grid-template-areas: 'station signal clock picker toggle';
+		column-gap: var(--space-5);
+		padding-block: var(--space-4);
+	}
+
+	.title {
+		font-size: var(--text-xl);
+	}
+
+	.signal {
+		padding-left: var(--space-5);
+		border-left: var(--hairline);
+		align-self: stretch;
+	}
+
+	.clock {
+		font-size: var(--text-xl);
+	}
+}

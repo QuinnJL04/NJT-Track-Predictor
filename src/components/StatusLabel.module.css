@@ -1,0 +1,43 @@
+.pill {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.375rem;
+	padding: 0.125rem 0.4375rem;
+	border-radius: var(--radius-s);
+	font-family: var(--font-mono);
+	font-size: var(--text-xs);
+	font-weight: 600;
+	letter-spacing: 0.04em;
+	text-transform: uppercase;
+	white-space: nowrap;
+	line-height: 1.5;
+}
+
+.pill::before {
+	content: '';
+	width: 0.375rem;
+	height: 0.375rem;
+	border-radius: 1px;
+	background: currentColor;
+}
+
+.boarding {
+	background: var(--ok-bg);
+	color: var(--ok-ink);
+}
+
+.delayed {
+	background: var(--warn-bg);
+	color: var(--warn-ink);
+}
+
+.cancelled {
+	background: var(--danger-bg);
+	color: var(--danger-ink);
+}
+
+.quiet {
+	font-size: var(--text-sm);
+	color: var(--text-3);
+	white-space: nowrap;
+}

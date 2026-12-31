@@ -15,6 +15,13 @@ describe('MockBoard', () => {
 		}
 	});
 
+	it('marks every row live with a known line code', () => {
+		for (const d of new MockBoard(START).snapshot().departures) {
+			expect(d.source).toBe('live');
+			expect(d.lineCode).toMatch(/^(NE|NC|ME|MC|GS)$/);
+		}
+	});
+
 	it('has exactly one cancellation and mostly predicted tracks', () => {
 		const { departures } = new MockBoard(START).snapshot();
 		expect(departures.filter((d) => d.status === 'cancelled')).toHaveLength(1);

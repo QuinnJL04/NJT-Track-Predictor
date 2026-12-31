@@ -1,8 +1,35 @@
 .footer {
+	display: grid;
+	gap: var(--space-3);
 	max-width: var(--col);
 	margin: 0 auto;
-	padding: 0 var(--gutter) max(1.5rem, env(safe-area-inset-bottom));
-	color: var(--muted);
-	font-size: 0.75rem;
-	line-height: 1.45;
+	padding: var(--space-5) var(--gutter) max(var(--space-6), env(safe-area-inset-bottom));
+	color: var(--text-3);
+	font-size: var(--text-sm);
+	line-height: 1.5;
+}
+
+.disclaimer {
+	max-width: 44rem;
+	margin: 0;
+}
+
+.links {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: var(--space-2) var(--space-5);
+	font-family: var(--font-mono);
+	font-size: var(--text-xs);
+	letter-spacing: 0.02em;
+}
+
+.links a {
+	color: var(--text-2);
+}
+
+.brand {
+	font-weight: 600;
+	letter-spacing: var(--tracking-label);
+	text-transform: uppercase;
 }

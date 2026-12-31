@@ -1,0 +1,158 @@
+# Retrains the track model every week and opens a pull request with the new
+# src/lib/predict/model.json, golden.json and evaluation report (spec §4.6).
+#
+# 1. Export track_labels and track_observations to CSV with a read-only database role.
+# 2. Train, evaluate on the last 7 operating days, and re-score the current model.json on
+#    the same week. Export only if the new model beats the baseline and its top-1 is at
+#    least the current model's minus 0.02 (any model beats the placeholder).
+# 3. Run npm test (golden parity) and pytest here: a PR opened with GITHUB_TOKEN does not
+#    trigger CI.
+# 4. Open the PR as github-actions[bot]. The owner reviews and merges.
+#
+# Too little data (CLI exit 2) or a refused export (exit 3) ends the run successfully,
+# with the reason in the job summary.
+#
+# Setup: repo secret DATABASE_URL_READONLY (docs/runbook.md, step 2) and Settings →
+# Actions → General → "Allow GitHub Actions to create and approve pull requests".
+name: Retrain model
+
+on:
+  schedule:
+    - cron: '0 10 * * 1' # Mondays 10:00 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: retrain
+  cancel-in-progress: false
+
+jobs:
+  retrain:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      # npm 10 crashes on this dependency tree (`edgesOut`); npm 11 doesn't.
+      - name: Install Node packages
+        run: npx -y npm@11 ci
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.10'
+
+      - name: Install the model package
+        run: pip install -e "model[dev]"
+
+      - name: Export labels and observations
+        id: data
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL_READONLY }}
+        run: |
+          if [ -z "$DATABASE_URL" ]; then
+            {
+              echo '### Retrain skipped'
+              echo 'The `DATABASE_URL_READONLY` secret is not set (see docs/runbook.md, step 2).'
+            } >> "$GITHUB_STEP_SUMMARY"
+            echo 'status=skipped' >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          npm run data:export -- data
+          echo 'status=ok' >> "$GITHUB_OUTPUT"
+
+      - name: Train, evaluate, compare with the current model and export
+        id: model
+        if: steps.data.outputs.status == 'ok'
+        run: |
+          trained_at=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+          day=$(TZ=America/New_York date -d "$trained_at" +%F) # the report is named by this date
+          report="model/reports/$day.md"
+          echo "day=$day" >> "$GITHUB_OUTPUT"
+          echo "report=$report" >> "$GITHUB_OUTPUT"
+
+          set +e
+          python -m penntrack_model export \
+            --labels data/labels.csv \
+            --observations data/observations.csv \
+            --current-model src/lib/predict/model.json \
+            --out-dir src/lib/predict \
+            --report-dir model/reports \
+            --trained-at "$trained_at" 2> "$RUNNER_TEMP/model-stderr.txt"
+          code=$?
+          set -e
+          cat "$RUNNER_TEMP/model-stderr.txt" >&2
+
+          case "$code" in
+            0)
+              echo 'status=exported' >> "$GITHUB_OUTPUT"
+              ;;
+            2 | 3)
+              {
+                if [ "$code" = 2 ]; then echo '### Retrain skipped: not enough data'; else echo '### Retrain skipped: export refused'; fi
+                echo
+                echo '```'
+                cat "$RUNNER_TEMP/model-stderr.txt"
+                echo '```'
+                if [ "$code" = 3 ]; then echo; cat "$report"; fi # written even when refused
+              } >> "$GITHUB_STEP_SUMMARY"
+              echo 'status=skipped' >> "$GITHUB_OUTPUT"
+              ;;
+            *)
+              exit "$code"
+              ;;
+          esac
+
+      - name: Unit tests (golden parity with the new model)
+        if: steps.model.outputs.status == 'exported'
+        run: npm test
+
+      - name: Python tests
+        if: steps.model.outputs.status == 'exported'
+        run: pytest model
+
+      - name: Open a pull request
+        if: steps.model.outputs.status == 'exported'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BASE: ${{ github.ref_name }}
+          DAY: ${{ steps.model.outputs.day }}
+          REPORT: ${{ steps.model.outputs.report }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          branch="retrain/$DAY"
+          if git ls-remote --exit-code --heads origin "$branch" > /dev/null; then
+            branch="$branch-$GITHUB_RUN_ID" # a second run on the same day
+          fi
+
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git switch -c "$branch"
+          git add src/lib/predict/model.json src/lib/predict/golden.json "$REPORT"
+          git commit -m "Retrain the track model ($DAY)" \
+            -m "Weekly retrain from track_labels. Evaluation: $REPORT."
+          git push origin "$branch"
+
+          {
+            echo "Weekly retrain from \`track_labels\` ([workflow run]($RUN_URL))."
+            echo
+            echo 'This run already passed `npm test` (golden parity with the new `model.json`) and'
+            echo '`pytest model`. CI does not run on pull requests opened with `GITHUB_TOKEN`.'
+            echo
+            cat "$REPORT"
+          } > "$RUNNER_TEMP/pr-body.md"
+          url=$(gh pr create --base "$BASE" --head "$branch" \
+            --title "Retrain the track model ($DAY)" --body-file "$RUNNER_TEMP/pr-body.md")
+
+          {
+            echo "### Retrained: $url"
+            echo
+            cat "$REPORT"
+          } >> "$GITHUB_STEP_SUMMARY"

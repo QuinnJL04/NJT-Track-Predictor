@@ -1,6 +1,20 @@
+import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 
-const rows = (page: Page) => page.getByRole('list', { name: 'Departures' }).getByRole('listitem');
+/**
+ * Departure rows, whichever layout is showing: the card list on phones, the table on wider
+ * screens. The hidden one is display: none, so role queries skip it.
+ */
+const rows = (page: Page) =>
+	page
+		.getByRole('list', { name: 'Departures' })
+		.getByRole('listitem')
+		.or(
+			page
+				.getByRole('table', { name: 'Departures' })
+				.getByRole('row')
+				.filter({ has: page.getByRole('cell') })
+		);
 const banner = (page: Page) => page.getByRole('status').filter({ hasText: 'Connection lost' });
 
 /**
@@ -55,8 +69,8 @@ test('posted and predicted tracks look different', async ({ page }) => {
 	// The 2 hr window always holds both: tracks post about 12 minutes out.
 	await page.getByRole('radio', { name: '2 hr' }).click();
 
-	const posted = page.locator('[data-track="posted"]');
-	const predicted = page.locator('[data-track="predicted"]');
+	const posted = page.locator('[data-track="posted"]:visible');
+	const predicted = page.locator('[data-track="predicted"]:visible');
 	await expect(posted.first()).toBeVisible();
 	await expect(predicted.first()).toBeVisible();
 
@@ -65,7 +79,45 @@ test('posted and predicted tracks look different', async ({ page }) => {
 		await expect(badge).toContainText('likely');
 		await expect(badge).not.toContainText('Trk');
 		await expect(badge).toHaveCSS('border-top-style', 'dashed');
+		await expect(badge).toHaveAttribute('aria-label', /^Likely track .*not yet posted/);
 	}
+	// Solid fill for posted, none for predicted.
+	await expect(posted.first()).not.toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+	await expect(predicted.first()).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+});
+
+test('labels timetable rows "Scheduled" and keeps their track badge', async ({ page }) => {
+	const at = (minutes: number) => new Date(Date.now() + minutes * 60_000).toISOString();
+	const row = {
+		trainNumber: '7871',
+		line: 'Northeast Corridor Line',
+		lineCode: 'NE',
+		lineColor: '#F7505E',
+		destination: 'Trenton',
+		track: { kind: 'predicted', tracks: [{ track: '3', p: 0.7 }] }
+	};
+	const snapshot = {
+		station: 'NY',
+		fetchedAt: new Date().toISOString(),
+		departures: [
+			{ ...row, id: 'live-1', departsAt: at(10), status: 'on_time', source: 'live' },
+			{ ...row, id: 'sched-1', departsAt: at(90), status: 'scheduled', source: 'schedule' }
+		]
+	};
+	await page.route('**/api/board/stream', (route) =>
+		route.fulfill({
+			contentType: 'text/event-stream',
+			body: `data: ${JSON.stringify(snapshot)}\n\n`
+		})
+	);
+	await openBoard(page);
+	await page.getByRole('radio', { name: '2 hr' }).click();
+
+	await expect(rows(page)).toHaveCount(2);
+	const scheduled = rows(page).nth(1);
+	await expect(scheduled.getByText('Scheduled', { exact: true })).toBeVisible();
+	await expect(scheduled.locator('[data-track="predicted"]')).toContainText('likely');
+	await expect(rows(page).first().getByText('Scheduled', { exact: true })).toHaveCount(0);
 });
 
 test('falls back to polling when the stream is blocked', async ({ page }) => {
@@ -106,4 +158,63 @@ test('shows the disclaimer footer', async ({ page }) => {
 	const footer = page.locator('footer');
 	await expect(footer).toContainText('Not affiliated with NJ Transit');
 	await expect(footer).toContainText('may be inaccurate, incomplete or delayed');
+	await expect(footer).toContainText("“Likely” tracks are this site's estimates");
+	await expect(footer.getByRole('link', { name: /Connect an agent/ })).toHaveAttribute(
+		'href',
+		'/connect'
+	);
 });
+
+test('header shows the clock, connection state and data age', async ({ page }) => {
+	await openBoard(page);
+	const header = page.getByRole('banner');
+	await expect(header.getByRole('heading', { name: 'NY Penn Station' })).toBeVisible();
+	await expect(header.getByText(/^Time now \d{1,2}:\d{2}:\d{2} (AM|PM)$/)).toBeVisible();
+	await expect(header.getByText('Live', { exact: true })).toBeVisible();
+	await expect(header.getByText(/^updated \d+ s ago$/)).toBeAttached();
+});
+
+test('desktop shows a real table with column headers', async ({ page }, testInfo) => {
+	test.skip(testInfo.project.name !== 'desktop', 'phones get the card list');
+	await openBoard(page);
+	const table = page.getByRole('table', { name: 'Departures' });
+	await expect(table).toBeVisible();
+	await expect(table.getByRole('columnheader')).toHaveText([
+		'Time',
+		'Train',
+		'Line',
+		'To',
+		'Status',
+		'Track'
+	]);
+	await expect(page.getByRole('list', { name: 'Departures' })).toBeHidden();
+});
+
+test('dark by default; the light theme sticks across a reload', async ({ page }) => {
+	await openBoard(page);
+	const html = page.locator('html');
+	await expect(html).toHaveAttribute('data-theme', 'dark');
+
+	await page.getByRole('button', { name: 'Switch to light theme' }).click();
+	await expect(html).toHaveAttribute('data-theme', 'light');
+
+	await openBoard(page);
+	await expect(html).toHaveAttribute('data-theme', 'light');
+	await expect(page.getByRole('button', { name: 'Switch to dark theme' })).toBeVisible();
+});
+
+for (const theme of ['dark', 'light'] as const) {
+	test(`no accessibility violations (${theme})`, async ({ page }) => {
+		await page.addInitScript((t) => localStorage.setItem('penn-track:theme', t), theme);
+		await openBoard(page);
+		await page.getByRole('radio', { name: '2 hr' }).click();
+		await expect(rows(page).first()).toBeVisible();
+
+		const { violations } = await new AxeBuilder({ page })
+			.withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
+			.analyze();
+		expect(violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target).join(' | ')}`)).toEqual(
+			[]
+		);
+	});
+}

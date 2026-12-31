@@ -1,0 +1,17 @@
+.toggle {
+	display: grid;
+	place-items: center;
+	width: 2.25rem;
+	height: 2.25rem;
+	padding: 0;
+	border: var(--hairline);
+	border-radius: var(--radius-m);
+	background: transparent;
+	color: var(--text-2);
+	cursor: pointer;
+}
+
+.toggle:hover {
+	background: var(--surface-2);
+	color: var(--text);
+}
