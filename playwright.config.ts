@@ -5,6 +5,8 @@ const PORT = Number(process.env.E2E_PORT ?? 3000);
 
 export default defineConfig({
 	testDir: 'e2e',
+	// Applies migration 003 to DATABASE_URL, which sign-in needs.
+	globalSetup: './e2e/global-setup.ts',
 	fullyParallel: true,
 	forbidOnly: !!process.env.CI,
 	retries: process.env.CI ? 2 : 0,
@@ -26,8 +28,16 @@ export default defineConfig({
 	webServer: {
 		command: `npm run dev -- --port ${PORT}`,
 		url: `http://localhost:${PORT}`,
-		// MCP_DEV_OPEN opens /api/mcp without sign-in (dev only) so e2e can drive it.
-		env: { DATA_SOURCE: 'mock', MCP_DEV_OPEN: '1' },
+		// Sign-in on, with the dev login (dev only) so e2e can drive the OAuth flow, and
+		// DATABASE_URL passed through from the environment. The secret is a fixed test value,
+		// not a real one: it only has to match the signing keys it encrypted in the e2e
+		// database on earlier runs.
+		env: {
+			DATA_SOURCE: 'mock',
+			AUTH_DEV_LOGIN: '1',
+			BETTER_AUTH_URL: `http://localhost:${PORT}`,
+			BETTER_AUTH_SECRET: 'e2e-only-not-a-secret-0123456789abcdef'
+		},
 		reuseExistingServer: !process.env.CI,
 		timeout: 120_000
 	}

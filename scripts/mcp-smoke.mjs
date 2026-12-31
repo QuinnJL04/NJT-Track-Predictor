@@ -1,16 +1,20 @@
 // Drives a running Penn Track MCP endpoint with the official MCP client: initialize,
-// tools/list, then one call per tool. For local checks against a dev server started with
-// MCP_DEV_OPEN=1 (spec mcp-oauth-site.md §3.4):
+// tools/list, then one call per tool, with an access token in MCP_TOKEN (the endpoint needs
+// OAuth, spec mcp-oauth-site.md §4; `npm run mcp:oauth-e2e` shows how to get one):
 //
-//   DATA_SOURCE=mock MCP_DEV_OPEN=1 npm run dev -- --port 3201
-//   npm run mcp:smoke -- http://localhost:3201/api/mcp
+//   MCP_TOKEN=eyJ... npm run mcp:smoke -- http://localhost:3401/api/mcp
 //
 // Exits non-zero if anything fails.
 import { Client, StreamableHTTPClientTransport } from '@modelcontextprotocol/client';
 
 const url = new URL(process.argv[2] ?? 'http://localhost:3000/api/mcp');
 const client = new Client({ name: 'penn-track-smoke', version: '0.0.0' });
-await client.connect(new StreamableHTTPClientTransport(url));
+const token = process.env.MCP_TOKEN;
+await client.connect(
+	new StreamableHTTPClientTransport(url, {
+		requestInit: token ? { headers: { authorization: `Bearer ${token}` } } : undefined
+	})
+);
 
 const server = client.getServerVersion();
 console.log(`connected: ${server?.name} ${server?.version}`);

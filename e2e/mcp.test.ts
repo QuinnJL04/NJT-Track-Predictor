@@ -1,14 +1,20 @@
 import { Client, StreamableHTTPClientTransport } from '@modelcontextprotocol/client';
 import { expect, test } from '@playwright/test';
+import { getAccessToken } from '../scripts/mcp-oauth-flow.mjs';
 
 // The MCP endpoint on the running dev server, driven by the official MCP client over
-// Streamable HTTP. The e2e server runs with MCP_DEV_OPEN=1 (playwright.config.ts).
+// Streamable HTTP with a token from the OAuth flow (dev sign-in, AUTH_DEV_LOGIN=1).
 
-test('an MCP client lists the tools and calls each one', async ({ baseURL }) => {
+test('an MCP client lists the tools and calls each one', async ({ baseURL, page }) => {
 	// The phone/desktop split doesn't apply to an API; once per run is enough.
 	test.skip(test.info().project.name !== 'desktop', 'API test runs once');
+	const token = await getAccessToken({ baseURL, page });
 	const client = new Client({ name: 'penn-track-e2e', version: '0.0.0' });
-	await client.connect(new StreamableHTTPClientTransport(new URL('/api/mcp', baseURL)));
+	await client.connect(
+		new StreamableHTTPClientTransport(new URL('/api/mcp', baseURL), {
+			requestInit: { headers: { authorization: `Bearer ${token}` } }
+		})
+	);
 	expect(client.getServerVersion()?.name).toBe('penn-track');
 
 	const { tools } = await client.listTools();

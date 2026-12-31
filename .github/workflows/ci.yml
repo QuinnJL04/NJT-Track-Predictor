@@ -8,6 +8,17 @@ jobs:
   ci:
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    # A throwaway Postgres for e2e: sign-in (Better Auth) keeps its data there.
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: penn_e2e
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
     steps:
       - uses: actions/checkout@v4
 
@@ -39,6 +50,7 @@ jobs:
         run: npm run test:e2e
         env:
           DATA_SOURCE: mock
+          DATABASE_URL: postgres://postgres:postgres@localhost:5432/penn_e2e
 
       - uses: actions/upload-artifact@v4
         if: failure()
