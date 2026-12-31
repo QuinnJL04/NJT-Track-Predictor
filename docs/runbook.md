@@ -161,3 +161,52 @@ python -m penntrack_model export --labels data/labels.csv --observations data/ob
 	--current-model src/lib/predict/model.json --out-dir src/lib/predict
 npm test && pytest model
 ```
+
+## 7. Local collector (until production collects)
+
+While the Vercel storage doesn't exist, one local server collects with the same code:
+`next start` on `127.0.0.1:3100` against a local Postgres 16, driven by systemd user
+timers. Everything lives under `~/git/NJT/data/` (outside the repo):
+
+| Path                 | What                                                                                      |
+| -------------------- | ----------------------------------------------------------------------------------------- |
+| `pg/`                | Postgres data (port 54329, `127.0.0.1` only, password auth), migrations 001 and 002       |
+| `run/collector.env`  | Mode 600: `DATABASE_URL`, `CRON_SECRET`, `NJT_*` and the switches below. Never print it.  |
+| `run/kv.json`        | Mode 600: the saved KV store (`KV_FILE`): NJT token if refreshed, call counters and locks |
+| `logs/*.log`         | Server, Postgres and one line per cron call (`cron-log.log`, `cron-labels.log`)           |
+| `bin/penntrack-call` | Calls a cron route; the secret goes to curl on stdin                                      |
+
+The server runs from its own detached worktree, `~/git/NJT/collector-app`, so builds in
+other checkouts don't change it. The units are in `scripts/local-collector/`
+(`~/.config/systemd/user/`): `penntrack-postgres.service`, `penntrack-collector.service`
+(restart on failure), `penntrack-log.timer` (every minute) and `penntrack-labels.timer`
+(23:20 and 01:50 `America/New_York`).
+
+Switches in `collector.env`, all for **a single instance only**:
+
+- `SINGLE_INSTANCE=1`: lets the unshared store enforce the `getStationSchedule` limit
+  in production. Without it the guard refuses every schedule call (§4.2). Two servers
+  with this flag would each count their own calls.
+- `KV_FILE`: saves the store, so restarts don't reset the counters or lose a refreshed token.
+- `BOARD_SCHEDULE=off`: the board is the live feed only, so the collector spends
+  `getStationSchedule` calls only on labels (at most 2 per calendar date).
+- `DATABASE_URL` on `127.0.0.1` makes `db.ts` use node-postgres instead of Neon's HTTP driver.
+
+Check progress and NJT call counts:
+
+```bash
+npm run collector:status -- ~/git/NJT/data/run/collector.env
+systemctl --user list-timers 'penntrack-*'
+tail -f ~/git/NJT/data/logs/cron-log.log
+```
+
+**Stop it once production collects.** Both would share the account's 5 tokens and 5
+station-schedule calls a day:
+
+```bash
+systemctl --user disable --now penntrack-log.timer penntrack-labels.timer \
+	penntrack-collector.service penntrack-postgres.service
+```
+
+To keep the local data, export it first (`npm run data:export -- <dir>` with the local
+`DATABASE_URL`) or leave `~/git/NJT/data/pg` in place.
