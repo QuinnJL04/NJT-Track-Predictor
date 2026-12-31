@@ -14,6 +14,30 @@ export function clockTime(iso: string): { time: string; period: string } {
 	return { time: `${get('hour')}:${get('minute')}`, period: get('dayPeriod') };
 }
 
+const secondsParts = new Intl.DateTimeFormat('en-US', {
+	timeZone: 'America/New_York',
+	hour: 'numeric',
+	minute: '2-digit',
+	second: '2-digit',
+	hour12: true
+});
+
+/** The header clock: "7:42:31" and "PM", New York time. */
+export function clockSeconds(ms: number): { time: string; period: string } {
+	const parts = secondsParts.formatToParts(new Date(ms));
+	const get = (type: string) => parts.find((p) => p.type === type)?.value ?? '';
+	return { time: `${get('hour')}:${get('minute')}:${get('second')}`, period: get('dayPeriod') };
+}
+
+/** How old the data is, for the header: "4 s ago", "2 min ago", "1 h ago". */
+export function ageLabel(ms: number): string {
+	const s = Math.max(0, Math.floor(ms / 1000));
+	if (s < 60) return `${s} s ago`;
+	const min = Math.floor(s / 60);
+	if (min < 60) return `${min} min ago`;
+	return `${Math.floor(min / 60)} h ago`;
+}
+
 /** Below this, the board hedges between the top two tracks. */
 export const CONFIDENT_P = 0.6;
 
@@ -28,6 +52,14 @@ export function predictedLabel(tracks: { track: string; p: number }[]): string {
 		return `${Math.min(a, b)}–${Math.max(a, b)}`;
 	}
 	return `${top.track}/${second.track}`;
+}
+
+/** The probability behind the predicted label: the top track, or the top two when hedged. */
+export function predictedShare(tracks: { track: string; p: number }[]): number {
+	const [top, second] = tracks;
+	if (!top) return 0;
+	const p = top.p >= CONFIDENT_P || !second ? top.p : top.p + second.p;
+	return Math.min(1, Math.max(0, p));
 }
 
 export function trackAriaLabel(track: TrackInfo): string {

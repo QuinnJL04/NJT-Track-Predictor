@@ -1,4 +1,5 @@
 import { Suspense } from 'react';
+import Link from 'next/link';
 import { connection } from 'next/server';
 import { getBoard } from '@/lib/server/source';
 import type { BoardSnapshot } from '@/lib/types';
@@ -15,9 +16,17 @@ export default function Page() {
 				<LiveBoard />
 			</Suspense>
 			<footer className={styles.footer}>
-				Not affiliated with NJ Transit. Departures come from NJ Transit data, served from this
-				site&apos;s server, and may be inaccurate, incomplete or delayed. &ldquo;Likely&rdquo;
-				tracks are this site&apos;s estimates.
+				<p className={styles.disclaimer}>
+					Not affiliated with NJ Transit. Departures come from NJ Transit data, served from this
+					site&apos;s server, and may be inaccurate, incomplete or delayed. &ldquo;Likely&rdquo;
+					tracks are this site&apos;s estimates.
+				</p>
+				<nav className={styles.links} aria-label="Site">
+					<span className={styles.brand}>Penn Track</span>
+					<Link href="/connect" prefetch={false}>
+						Connect an agent (MCP)
+					</Link>
+				</nav>
 			</footer>
 		</>
 	);
