@@ -1,94 +1,290 @@
-/* Plain styles for the sign-in, consent, account and connect pages, on the site's tokens
-   (globals.css). Kept to a few classes so the redesign can restyle them in one place. */
+/* The sign-in, consent, account and connect pages, on the site's tokens (globals.css):
+   the board's header language around a narrow column, mono labels, hairline rules. */
 
-.page {
-	max-width: var(--col);
+/* Header */
+
+.header {
+	border-bottom: var(--hairline);
+	background: var(--bg);
+}
+
+.bar {
+	display: flex;
+	align-items: center;
+	gap: var(--space-4);
+	max-width: var(--col-narrow);
 	margin: 0 auto;
-	padding: 2rem var(--gutter) 3rem;
-	line-height: 1.5;
+	padding: var(--space-3) var(--gutter);
+	padding-top: max(var(--space-3), env(safe-area-inset-top));
 }
 
 .brand {
-	display: inline-block;
-	margin-bottom: 1.5rem;
-	color: var(--muted);
-	font-size: 0.875rem;
+	display: grid;
+	gap: 0.125rem;
+	margin-right: auto;
+	min-width: 0;
 	text-decoration: none;
 }
 
+.brandName {
+	font-family: var(--font-mono);
+	font-size: var(--text-sm);
+	font-weight: 600;
+	letter-spacing: var(--tracking-label);
+	text-transform: uppercase;
+	color: var(--text);
+}
+
+.brandSub {
+	font-family: var(--font-mono);
+	font-size: 0.625rem;
+	font-weight: 500;
+	letter-spacing: var(--tracking-label);
+	text-transform: uppercase;
+	color: var(--text-3);
+	white-space: nowrap;
+}
+
+.nav {
+	display: flex;
+	gap: var(--space-4);
+	font-family: var(--font-mono);
+	font-size: var(--text-xs);
+	letter-spacing: var(--tracking-label);
+	text-transform: uppercase;
+}
+
+.nav a {
+	display: inline-flex;
+	align-items: center;
+	min-height: 2.25rem;
+	color: var(--text-2);
+	text-decoration: none;
+}
+
+.nav a:hover {
+	color: var(--text);
+}
+
+/* Page */
+
+.page {
+	max-width: var(--col-narrow);
+	margin: 0 auto;
+	padding: var(--space-6) var(--gutter) max(var(--space-6), env(safe-area-inset-bottom));
+	line-height: 1.55;
+}
+
+.eyebrow {
+	margin: 0 0 var(--space-2);
+	font-family: var(--font-mono);
+	font-size: var(--text-xs);
+	font-weight: 500;
+	letter-spacing: var(--tracking-label);
+	text-transform: uppercase;
+	color: var(--text-3);
+}
+
+/* The amber is a marker, not the text: --accent is below 4.5:1 on the light background. */
+.eyebrow::before {
+	content: '';
+	display: inline-block;
+	width: 0.375rem;
+	height: 0.375rem;
+	margin-right: var(--space-2);
+	border-radius: 1px;
+	background: var(--accent);
+	vertical-align: 0.1em;
+}
+
 .title {
-	margin: 0 0 0.75rem;
-	font-size: 1.5rem;
-	line-height: 1.2;
+	margin: 0 0 var(--space-3);
+	font-size: var(--text-xl);
+	font-weight: 650;
+	letter-spacing: -0.015em;
+	line-height: 1.25;
+	text-wrap: balance;
 }
 
 .lead {
-	margin: 0 0 1.5rem;
-	color: var(--ink-2);
+	margin: 0 0 var(--space-5);
+	color: var(--text-2);
+}
+
+.section {
+	margin: var(--space-6) 0 var(--space-3);
+	padding-top: var(--space-4);
+	border-top: var(--hairline);
+	font-family: var(--font-mono);
+	font-size: var(--text-xs);
+	font-weight: 600;
+	letter-spacing: var(--tracking-label);
+	text-transform: uppercase;
+	color: var(--text-3);
+}
+
+.muted {
+	color: var(--text-3);
+	font-size: var(--text-sm);
+}
+
+.muted a {
+	color: var(--text-2);
 }
 
 .card {
-	margin: 0 0 1.5rem;
-	padding: 1rem;
+	margin: 0 0 var(--space-5);
+	padding: var(--space-4) var(--space-5);
 	background: var(--surface);
-	border: 1px solid var(--rule);
-	border-radius: 8px;
+	border: var(--hairline);
+	border-radius: var(--radius-l);
 }
+
+.card > :first-child {
+	margin-top: 0;
+}
+
+.card > :last-child {
+	margin-bottom: 0;
+}
+
+.card ul {
+	padding-left: var(--space-5);
+	color: var(--text-2);
+}
+
+.card li + li {
+	margin-top: var(--space-1);
+}
+
+/* Lists of steps and notes (connect) */
+
+.steps,
+.notes {
+	margin: 0 0 var(--space-4);
+	padding: 0;
+	list-style: none;
+	color: var(--text-2);
+}
+
+.steps {
+	counter-reset: step;
+}
+
+.steps li,
+.notes li {
+	position: relative;
+	padding-left: var(--space-6);
+}
+
+.steps li + li,
+.notes li + li {
+	margin-top: var(--space-2);
+}
+
+.steps li::before {
+	counter-increment: step;
+	content: counter(step, decimal-leading-zero);
+	position: absolute;
+	left: 0;
+	top: 0.15em;
+	font-family: var(--font-mono);
+	font-size: var(--text-xs);
+	font-weight: 600;
+	color: var(--text-3);
+}
+
+.notes li::before {
+	content: '';
+	position: absolute;
+	left: var(--space-1);
+	top: 0.65em;
+	width: 0.5rem;
+	height: 1px;
+	background: var(--text-3);
+}
+
+/* Server URL */
+
+.code {
+	display: block;
+	margin: 0 0 var(--space-3);
+	padding: var(--space-3) var(--space-4);
+	overflow-x: auto;
+	background: var(--surface);
+	border: var(--hairline);
+	border-left: 2px solid var(--accent);
+	border-radius: var(--radius-m);
+	font-family: var(--font-mono);
+	font-size: var(--text-sm);
+	color: var(--text);
+	white-space: pre;
+}
+
+/* Buttons */
 
 .actions {
 	display: flex;
 	flex-wrap: wrap;
-	gap: 0.75rem;
+	gap: var(--space-3);
 }
 
 .button {
-	display: inline-block;
-	padding: 0.6rem 1rem;
-	background: var(--ink);
-	color: var(--paper);
-	border: 1px solid var(--ink);
-	border-radius: 6px;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	min-height: 2.75rem;
+	padding: 0 var(--space-5);
+	background: var(--text);
+	color: var(--bg);
+	border: 1px solid var(--text);
+	border-radius: var(--radius-m);
 	font-weight: 600;
 	text-decoration: none;
 	cursor: pointer;
+	transition: opacity 120ms var(--ease-out);
+}
+
+.button:hover {
+	opacity: 0.88;
 }
 
 .secondary {
 	composes: button;
 	background: transparent;
-	color: var(--ink);
-	border-color: var(--rule);
+	color: var(--text);
+	border-color: var(--line-strong);
 }
 
-.button:focus-visible,
-.secondary:focus-visible {
-	outline: 2px solid var(--fresh);
-	outline-offset: 2px;
+.secondary:hover {
+	opacity: 1;
+	background: var(--surface-2);
 }
 
 .button:disabled,
 .secondary:disabled {
-	opacity: 0.6;
+	opacity: 0.55;
 	cursor: default;
 }
 
+/* Messages */
+
 .error {
-	margin: 0 0 1.5rem;
-	padding: 0.75rem 1rem;
-	background: var(--cancel-bg);
-	color: var(--cancel-ink);
-	border-radius: 6px;
+	margin: 0 0 var(--space-5);
+	padding: var(--space-3) var(--space-4);
+	background: var(--danger-bg);
+	color: var(--danger-ink);
+	border-left: 2px solid currentColor;
+	border-radius: var(--radius-m);
 }
 
-.muted {
-	color: var(--muted);
-	font-size: 0.875rem;
-}
+/* Connected clients (account) */
 
 .list {
-	margin: 0 0 1.5rem;
+	margin: 0 0 var(--space-6);
 	padding: 0;
 	list-style: none;
+	border-top: var(--hairline);
 }
 
 .item {
@@ -96,24 +292,25 @@
 	flex-wrap: wrap;
 	align-items: center;
 	justify-content: space-between;
-	gap: 0.75rem;
-	padding: 0.75rem 0;
-	border-bottom: 1px solid var(--rule);
+	gap: var(--space-3);
+	padding: var(--space-4) 0;
+	border-bottom: var(--hairline);
 }
 
-.code {
+.clientName {
 	display: block;
-	padding: 0.75rem;
-	overflow-x: auto;
-	background: var(--surface);
-	border: 1px solid var(--rule);
-	border-radius: 6px;
-	font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-	font-size: 0.875rem;
-	white-space: pre;
+	font-weight: 600;
 }
 
-.section {
-	margin: 2rem 0 0.5rem;
-	font-size: 1.1rem;
+.meta {
+	margin-top: var(--space-1);
+	font-family: var(--font-mono);
+	font-size: var(--text-xs);
+	color: var(--text-3);
+}
+
+@media (min-width: 48rem) {
+	.page {
+		padding-top: calc(var(--space-6) * 2);
+	}
 }

@@ -13,9 +13,7 @@ export const metadata: Metadata = { title: 'Connect an agent · Penn Track' };
 export default function ConnectPage() {
 	return (
 		<main className={styles.page}>
-			<Link href="/" className={styles.brand}>
-				Penn Track
-			</Link>
+			<p className={styles.eyebrow}>MCP server</p>
 			<h1 className={styles.title}>Connect an agent</h1>
 			<p className={styles.lead}>
 				Penn Track is also an MCP server. Agents that support remote MCP servers with OAuth can read
@@ -23,23 +21,28 @@ export default function ConnectPage() {
 				this site’s estimate) and the lines at New York Penn.
 			</p>
 			<h2 className={styles.section}>Server URL</h2>
-			<Suspense fallback={<code className={styles.code}>https://…{MCP_PATH}</code>}>
-				<ServerUrl />
-			</Suspense>
+			{/* One element throughout: only the origin waits for the request, so the URL never
+			    exists twice while it streams in. */}
+			<code className={styles.code}>
+				<Suspense fallback="https://…">
+					<Origin />
+				</Suspense>
+				{MCP_PATH}
+			</code>
 			<p className={styles.muted}>
 				Streamable HTTP. Access is limited to approved GitHub accounts; your agent will open a
 				sign-in page the first time.
 			</p>
 
 			<h2 className={styles.section}>Claude</h2>
-			<ol>
+			<ol className={styles.steps}>
 				<li>Open Settings → Connectors and choose “Add custom connector”.</li>
 				<li>Paste the server URL above and add it.</li>
 				<li>Choose Connect, sign in with GitHub, and allow access.</li>
 			</ol>
 
 			<h2 className={styles.section}>Other MCP clients</h2>
-			<ul>
+			<ul className={styles.notes}>
 				<li>Add a remote (HTTP) server with the URL above; no API key is needed.</li>
 				<li>
 					The client discovers sign-in on its own: the server answers 401 with a link to its OAuth
@@ -55,10 +58,10 @@ export default function ConnectPage() {
 	);
 }
 
-async function ServerUrl() {
+async function Origin() {
 	const h = await headers();
 	const host = h.get('x-forwarded-host') ?? h.get('host') ?? 'localhost';
 	const proto = h.get('x-forwarded-proto') ?? (host.startsWith('localhost') ? 'http' : 'https');
 	const origin = BETTER_AUTH_URL ? new URL(BETTER_AUTH_URL).origin : `${proto}://${host}`;
-	return <code className={styles.code}>{`${origin}${MCP_PATH}`}</code>;
+	return origin;
 }

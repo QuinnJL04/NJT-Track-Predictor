@@ -1,5 +1,4 @@
 import type { Metadata } from 'next';
-import Link from 'next/link';
 import { Suspense } from 'react';
 import { getAuthServer, GITHUB_ENABLED, isConfigured } from '@/lib/auth/server';
 import { SignInButtons } from './SignInButtons';
@@ -20,9 +19,7 @@ const ERRORS: Record<string, string> = {
 export default function SignInPage({ searchParams }: PageProps<'/sign-in'>) {
 	return (
 		<main className={styles.page}>
-			<Link href="/" className={styles.brand}>
-				Penn Track
-			</Link>
+			<p className={styles.eyebrow}>MCP access</p>
 			<h1 className={styles.title}>Sign in</h1>
 			<p className={styles.lead}>
 				Signing in lets an AI agent read Penn Track departures for you through the MCP server. The

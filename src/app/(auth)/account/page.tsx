@@ -21,9 +21,7 @@ const when = (ms: number) =>
 export default function AccountPage() {
 	return (
 		<main className={styles.page}>
-			<Link href="/" className={styles.brand}>
-				Penn Track
-			</Link>
+			<p className={styles.eyebrow}>MCP access</p>
 			<h1 className={styles.title}>Account</h1>
 			<Suspense>
 				<Account />
@@ -59,8 +57,8 @@ async function Account() {
 					{clients.map((c) => (
 						<li key={c.clientId} className={styles.item}>
 							<div>
-								<strong>{c.name}</strong>
-								<div className={styles.muted}>
+								<strong className={styles.clientName}>{c.name}</strong>
+								<div className={styles.meta}>
 									Allowed {when(c.grantedAt)} · Last used{' '}
 									{c.lastUsedAt ? when(c.lastUsedAt) : 'never'}
 								</div>

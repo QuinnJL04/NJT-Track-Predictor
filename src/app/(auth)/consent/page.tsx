@@ -16,9 +16,7 @@ export const metadata: Metadata = { title: 'Allow access · Penn Track' };
 export default function ConsentPage({ searchParams }: PageProps<'/consent'>) {
 	return (
 		<main className={styles.page}>
-			<Link href="/" className={styles.brand}>
-				Penn Track
-			</Link>
+			<p className={styles.eyebrow}>Allow access</p>
 			<Suspense>
 				<Consent searchParams={searchParams} />
 			</Suspense>
