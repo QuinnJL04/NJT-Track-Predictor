@@ -100,6 +100,33 @@ reassigned track is corrected; an older capture changes nothing.
 Because `jwks` private keys are encrypted with `BETTER_AUTH_SECRET`, changing the secret
 makes the existing keys unreadable; see [operations.md](operations.md#rotating-secrets).
 
+### Token cleanup
+
+Better Auth never deletes expired rows itself, so the daily health route
+(`/api/cron/health`, [operations.md](operations.md#data-health-alert)) prunes them after
+its checks, through the same pool Better Auth uses. The rules are `CLEANUP_RULES` in
+`src/lib/server/health.ts`; "30 days" is `TOKEN_RETENTION_DAYS`.
+
+| Table                  | Deleted when                                                                       |
+| ---------------------- | ---------------------------------------------------------------------------------- |
+| `oauthAccessToken`     | `expiresAt` over 30 days ago, or `revoked` over 30 days ago and `expiresAt` passed |
+| `oauthRefreshToken`    | the same                                                                           |
+| `session`              | `expiresAt` over 30 days ago                                                       |
+| `verification`         | `expiresAt` passed                                                                 |
+| `oauthClientAssertion` | `expiresAt` passed                                                                 |
+
+Never touched: `user`, `account`, `oauthClient`, `oauthConsent`, `jwks`, `oauthResource`,
+`oauthClientResource` and the two data tables.
+
+Why 30 days is enough for refresh-token reuse detection: rotation sets `revoked` (and
+`rotatedAt`) on the old row. When a client presents a refresh token, Better Auth 1.7.32
+rejects an expired row before it looks at `revoked`, and treats a missing row as plain
+`invalid_grant`; only a revoked row that is **still unexpired** triggers reuse detection
+(deleting the whole token family, since `refreshTokenReuseInterval` is 0). Refresh tokens
+live 30 days from creation and are revoked after creation, so a row revoked over 30 days
+ago has already expired. The `expiresAt` condition on the revoked rule keeps this true
+even if the refresh-token lifetime is raised later.
+
 ## Migrations
 
 Plain SQL in `migrations/`, applied by hand with `psql`. Each uses `IF NOT EXISTS`, so

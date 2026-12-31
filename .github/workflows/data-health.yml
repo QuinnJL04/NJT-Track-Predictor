@@ -1,0 +1,72 @@
+# Daily data-health alert. Calls /api/cron/health, which checks yesterday's collection
+# (labels, late trains, observations) and that the minute logger is alive, then deletes
+# expired sign-in tokens. See docs/operations.md#data-health-alert.
+#
+# This job fails when the route reports `ok: false` or can't be reached. GitHub emails the
+# owner when a scheduled workflow fails, so a red run here IS the alert: labels can only be
+# captured the night they happen, and this tells you the morning after.
+#
+# 14:00 UTC is 9 AM EST / 10 AM EDT, after both nightly label runs for yesterday.
+# Setup: repo variable HEALTH_URL (https://<app>/api/cron/health) and secret CRON_SECRET.
+name: Data health
+
+on:
+  schedule:
+    - cron: '0 14 * * *'
+  workflow_dispatch:
+
+concurrency:
+  group: data-health
+  cancel-in-progress: false
+
+jobs:
+  health:
+    if: vars.HEALTH_URL != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check yesterday's data
+        env:
+          HEALTH_URL: ${{ vars.HEALTH_URL }}
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          set -u
+          body=$(mktemp)
+          code=$(curl -sS --max-time 60 -o "$body" -w '%{http_code}' \
+            -H "Authorization: Bearer $CRON_SECRET" "$HEALTH_URL") || code=000
+          if [ "$code" != 200 ] || ! jq -e 'has("ok") and has("checks")' "$body" >/dev/null 2>&1; then
+            echo "::error::Health route answered HTTP $code"
+            head -c 2000 "$body"; echo
+            {
+              echo "## Data health: route failed"
+              echo
+              echo "HTTP $code from the health route. Check the Vercel function logs."
+            } >> "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
+
+          ok=$(jq -r '.ok' "$body")
+          day=$(jq -r '.day // "?"' "$body")
+          echo "Data health for $day: ok=$ok"
+          jq -r '.checks[] | "\(.status | ascii_upcase)\t\(.name)\t\(.detail)"' "$body" |
+            while IFS=$'\t' read -r status name detail; do
+              printf '%-5s %-13s %s\n' "$status" "$name" "$detail"
+              case "$status" in
+                FAIL) echo "::error title=$name::$detail" ;;
+                WARN) echo "::warning title=$name::$detail" ;;
+              esac
+            done
+          echo "Cleanup (rows deleted):"
+          jq -r '.cleanup | to_entries[] | "  \(.key): \(.value)"' "$body"
+
+          {
+            if [ "$ok" = true ]; then echo "## Data health for $day: ok"; else echo "## Data health for $day: FAILED"; fi
+            echo
+            echo "| Check | Status | Detail |"
+            echo "| --- | --- | --- |"
+            jq -r '.checks[] | "| \(.name) | \(.status) | \(.detail | gsub("\\|"; "\\\\|")) |"' "$body"
+            echo
+            echo "**Cleanup** (rows deleted): $(jq -r '[.cleanup | to_entries[] | "\(.key) \(.value)"] | join(", ")' "$body")"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+          [ "$ok" = true ]

@@ -79,11 +79,12 @@ Two GitHub Actions workflows call cron routes on the production site with
 `Authorization: Bearer $CRON_SECRET`. Vercel Cron on the Hobby plan runs at most once a
 day, so `vercel.json` only has a daily heartbeat to `/api/cron/log`.
 
-| Workflow              | Schedule                                         | Calls                                   | Writes               |
-| --------------------- | ------------------------------------------------ | --------------------------------------- | -------------------- |
-| `training-logger.yml` | every 5 min (`*/5 * * * *`), 5 calls 1 min apart | `/api/cron/log` (`LOGGER_URL`)          | `track_observations` |
-| `labels.yml`          | every 15 min, 01:00–07:45 UTC (`*/15 1-7 * * *`) | `/api/cron/labels` (`LABELS_URL`)       | `track_labels`       |
-| `retrain.yml`         | Mondays 10:00 UTC, or on demand                  | reads both tables with a read-only role | a pull request       |
+| Workflow              | Schedule                                         | Calls                                   | Writes                                                |
+| --------------------- | ------------------------------------------------ | --------------------------------------- | ----------------------------------------------------- |
+| `training-logger.yml` | every 5 min (`*/5 * * * *`), 5 calls 1 min apart | `/api/cron/log` (`LOGGER_URL`)          | `track_observations`                                  |
+| `labels.yml`          | every 15 min, 01:00–07:45 UTC (`*/15 1-7 * * *`) | `/api/cron/labels` (`LABELS_URL`)       | `track_labels`                                        |
+| `retrain.yml`         | Mondays 10:00 UTC, or on demand                  | reads both tables with a read-only role | a pull request                                        |
+| `data-health.yml`     | daily 14:00 UTC                                  | `/api/cron/health` (`HEALTH_URL`)       | deletes expired tokens; a failed run emails the owner |
 
 GitHub runs schedules on a best-effort basis: in practice the 5-minute logger fires only
 a few times a day, and runs can be hours late. Neither job needs exact timing. Rows date
