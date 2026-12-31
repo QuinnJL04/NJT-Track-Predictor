@@ -126,7 +126,7 @@ its own `BETTER_AUTH_URL` and a GitHub OAuth App whose callback points at it.
 | `src/lib/server/observations.ts`     | Board snapshot → training rows, one upsert per snapshot                 |
 | `src/app/api/cron/log/route.ts`      | Cron target: logs the current board (needs `CRON_SECRET`)               |
 | `src/lib/server/labels.ts`           | Station schedule → track labels (departed trains), nightly run logic    |
-| `src/app/api/cron/labels/route.ts`   | Cron target: records labels at 23:20 / 01:50 New York time              |
+| `src/app/api/cron/labels/route.ts`   | Cron target: records labels nightly (21:00–02:59 New York time)         |
 | `scripts/export-data.mjs`            | `npm run data:export`: labels and observations to CSV                   |
 | `src/lib/mcp/tools.ts`               | MCP tools as pure functions of the board, with their zod schemas        |
 | `src/lib/mcp/server.ts`              | Registers the tools on the MCP server; reads the board via `getBoard`   |
@@ -196,10 +196,13 @@ label when it has a track **and** its scheduled time is more than 15 minutes bef
 capture (boarding trains have a track too). A later capture overwrites `track` and
 `captured_at`; `first_captured_at` stays.
 
-`.github/workflows/labels.yml` calls it at 23:20 and 01:50 New York time (UTC cron lines
-for both DST offsets: `20 3,4 * * *` and `50 5,6 * * *`). The route runs only within 40
-minutes of a target, once per target a night; `?force=1` (or running the workflow with
-`force`) skips that check but not the budget. Setup: repo variable `LABELS_URL`
+`.github/workflows/labels.yml` calls it every 15 minutes from 21:00 to 02:45 New York time
+(`*/15 1-7 * * *` UTC, both DST offsets), because GitHub's scheduler is often hours late.
+The route runs once in the evening slot (21:00–23:59) and once in the late slot
+(00:00–02:59), so any call that lands in a slot counts; the rest return "already ran"
+without calling NJT. An external cron (e.g. cron-job.org at 23:20 and 01:50
+`America/New_York`) makes it punctual. `?force=1` (or running the workflow with `force`)
+skips the slot check but not the budget. Setup: repo variable `LABELS_URL`
 (`https://<your-app>/api/cron/labels`) plus the same `CRON_SECRET`. The full go-live
 checklist is [`docs/runbook.md`](docs/runbook.md).
 

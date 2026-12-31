@@ -147,7 +147,10 @@ remove `✈` (U+2708) and U+FE0F, collapse whitespace, trim. `"Trenton -SEC &#99
   `getStationSchedule()` directly (labels share of the budget, §4.2; it doesn't read the
   board cache) and logs labels. `?force=1` bypasses the time-of-day check but not the
   budget.
-- **Schedule**: `.github/workflows/labels.yml` targets **23:20** and **01:50** New York
+- **Schedule** (rev 3, 2026-12-31: GitHub's scheduler proved too late for ±40 min windows;
+  the route now accepts one run in each of two slots, **evening 21:00–23:59** and **late
+  00:00–02:59** New York time, and the workflow tries every 15 minutes across them. The
+  original design follows.) `.github/workflows/labels.yml` targets **23:20** and **01:50** New York
   time. Rows date themselves (§3.1), so a run on either side of midnight is safe: it labels
   whatever has departed. The two runs cover each other's misses (23:20 gets the day up to
   about 23:05; 01:50 gets the late trains, _if_ the response hasn't rolled over yet).
