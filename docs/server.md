@@ -22,6 +22,7 @@ src/
 │   │   ├── board/stream/route.ts     GET board as Server-Sent Events
 │   │   ├── cron/log/route.ts         GET: log the board to track_observations
 │   │   ├── cron/labels/route.ts      GET: record labels from the station schedule
+│   │   ├── cron/health/route.ts      GET: daily data-health check + token cleanup
 │   │   ├── auth/[...all]/route.ts    Better Auth: sign-in and OAuth endpoints
 │   │   └── mcp/route.ts              the MCP endpoint
 │   └── .well-known/                  OAuth discovery documents (RFC 9728, RFC 8414)
@@ -57,6 +58,7 @@ src/
 │   │   ├── labels.ts                 station schedule → track_labels upsert, nightly slots
 │   │   ├── db.ts, pg.ts              Postgres: Neon HTTP driver, node-postgres pool
 │   │   ├── cron.ts                   CRON_SECRET check
+│   │   ├── health.ts                 data-health checks and sign-in token cleanup
 │   │   └── rate-limit.ts             fixed-window limits on the store
 │   ├── auth/                         Better Auth setup, allowlist, grants, auth rate limits
 │   └── mcp/                          tools (pure functions), server registration, OAuth gate
@@ -75,22 +77,23 @@ predictor import `server-only`, so the build fails if a client component pulls t
 
 ## Routes
 
-| Route                                                | Auth               | What it does                                                                    |
-| ---------------------------------------------------- | ------------------ | ------------------------------------------------------------------------------- |
-| `/`                                                  | public             | The board                                                                       |
-| `GET /api/board`                                     | public             | Board JSON; `s-maxage=10, stale-while-revalidate=5`; 503 if no board            |
-| `GET /api/board/stream`                              | public             | SSE: pushes the board when it changes (checks every 5 s), closes at 55 s        |
-| `GET /api/cron/log`                                  | `CRON_SECRET`      | Logs live rows; `{ logged, fetchedAt }`, or `{ logged: 0, skipped }` without DB |
-| `GET /api/cron/labels[?force=1]`                     | `CRON_SECRET`      | One nightly label run; 429 when the call budget refuses                         |
-| `/api/auth/*`                                        | varies             | Better Auth: GitHub sign-in, `oauth2/register`, `authorize`, `token`, `revoke`  |
-| `GET/POST/DELETE /api/mcp`                           | OAuth bearer token | MCP (Streamable HTTP, stateless); 503 until sign-in is configured               |
-| `/.well-known/oauth-protected-resource[/api/mcp]`    | public             | RFC 9728 metadata for `/api/mcp`                                                |
-| `/.well-known/oauth-authorization-server[/api/auth]` | public             | RFC 8414 metadata for the issuer `<origin>/api/auth`                            |
-| `/sign-in`, `/consent`, `/account`, `/connect`       | pages              | See [mcp.md](mcp.md#the-sign-in-flow)                                           |
+| Route                                                | Auth               | What it does                                                                            |
+| ---------------------------------------------------- | ------------------ | --------------------------------------------------------------------------------------- |
+| `/`                                                  | public             | The board                                                                               |
+| `GET /api/board`                                     | public             | Board JSON; `s-maxage=10, stale-while-revalidate=5`; 503 if no board                    |
+| `GET /api/board/stream`                              | public             | SSE: pushes the board when it changes (checks every 5 s), closes at 55 s                |
+| `GET /api/cron/log`                                  | `CRON_SECRET`      | Logs live rows; `{ logged, fetchedAt }`, or `{ logged: 0, skipped }` without DB         |
+| `GET /api/cron/labels[?force=1]`                     | `CRON_SECRET`      | One nightly label run; 429 when the call budget refuses                                 |
+| `GET /api/cron/health`                               | `CRON_SECRET`      | Data-health checks + token cleanup; `{ ok, day, checks, cleanup }`, 200 once checks ran |
+| `/api/auth/*`                                        | varies             | Better Auth: GitHub sign-in, `oauth2/register`, `authorize`, `token`, `revoke`          |
+| `GET/POST/DELETE /api/mcp`                           | OAuth bearer token | MCP (Streamable HTTP, stateless); 503 until sign-in is configured                       |
+| `/.well-known/oauth-protected-resource[/api/mcp]`    | public             | RFC 9728 metadata for `/api/mcp`                                                        |
+| `/.well-known/oauth-authorization-server[/api/auth]` | public             | RFC 8414 metadata for the issuer `<origin>/api/auth`                                    |
+| `/sign-in`, `/consent`, `/account`, `/connect`       | pages              | See [mcp.md](mcp.md#the-sign-in-flow)                                                   |
 
 ### Cron auth
 
-Both cron routes require `Authorization: Bearer $CRON_SECRET`, compared in constant
+All three cron routes require `Authorization: Bearer $CRON_SECRET`, compared in constant
 time (`src/lib/server/cron.ts`). While `CRON_SECRET` is unset, every request gets 401.
 Vercel Cron sends the header itself; the GitHub workflows send it from the repo secret.
 

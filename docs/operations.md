@@ -43,6 +43,7 @@ second deployment.
    unset cron_secret
    gh variable set LOGGER_URL --body 'https://njt-track-predictor.vercel.app/api/cron/log'
    gh variable set LABELS_URL --body 'https://njt-track-predictor.vercel.app/api/cron/labels'
+   gh variable set HEALTH_URL --body 'https://njt-track-predictor.vercel.app/api/cron/health'
    ```
 
 6. **Sign-in.** Create a GitHub OAuth App (GitHub → Settings → Developer settings →
@@ -79,6 +80,44 @@ gh run list --workflow labels.yml --limit 8
 - **Backfill** outside the slots: `gh workflow run labels.yml -f force=true`. It still
   spends one of the 2 daily label calls and only labels trains that have left.
 - More queries: [database.md](database.md#checking-the-data).
+
+## Data health alert
+
+`data-health.yml` runs every day at 14:00 UTC (9 AM EST / 10 AM EDT), after both label
+runs for the night before. It calls `/api/cron/health` (repo variable `HEALTH_URL`, secret
+`CRON_SECRET`; the job is skipped while `HEALTH_URL` is empty). The route checks
+**yesterday**, the New York calendar date before the run, then deletes expired sign-in
+tokens ([database.md](database.md#token-cleanup)). When any check fails, or the route
+can't be reached, the run fails and GitHub emails you. Warnings show in the run summary
+but don't fail it. Labels can only be captured the night they happen, so act the same day.
+
+| Check          | Fails / warns when                                                                                                                                                                                        | Likely cause                                                       | What to do                                                                                                                                                                             |
+| -------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `labels`       | **fail**: under 40 labels for yesterday (20 on a [holiday](../src/lib/holidays.ts)). **warn**: under 70% of the median of the last 7 normal days with labels (needs 3 such days; not applied on holidays) | The label runs didn't happen, got 429 (call budget), or NJT failed | Check cron-job.org's history for `/api/cron/labels` and `gh run list --workflow labels.yml`, and the Vercel logs. Yesterday's trains can't be recovered; make sure tonight's runs work |
+| `late_trains`  | **warn**: yesterday's latest label departs before 23:00 New York (skipped when `labels` failed)                                                                                                           | The timetable rolled over before the late run                      | See [Rollover check](#rollover-check)                                                                                                                                                  |
+| `logger_alive` | **fail**: no observation seen in the last 15 minutes                                                                                                                                                      | The minute logger stopped, or the board is stale (NJT down)        | Check cron-job.org's `/api/cron/log` job, `curl` the route with the secret, and `/api/board`'s `fetchedAt`                                                                             |
+| `observations` | **fail**: under 40 observed trains for yesterday (20 on a holiday)                                                                                                                                        | The logger was down for much of yesterday                          | As for `logger_alive`; observations aren't training data, so nothing else is lost                                                                                                      |
+| `cleanup`      | **fail**: deleting from a sign-in table raised an error (the other tables are still cleaned)                                                                                                              | Schema changed (Better Auth upgrade) or a database error           | Read the detail and the function logs; compare `migrations/003_auth.sql` with the new schema                                                                                           |
+| `database`     | **fail**: `DATABASE_URL` isn't set on the deployment                                                                                                                                                      | Env misconfigured                                                  | Fix the Vercel env and redeploy                                                                                                                                                        |
+
+A check that can't run (a query error) is reported as a failure of that check with the
+error message. The thresholds are `HEALTH_THRESHOLDS` in `src/lib/server/health.ts`.
+
+Run it by hand, and read the result:
+
+```bash
+gh workflow run data-health.yml
+gh run watch "$(gh run list --workflow data-health.yml --limit 1 --json databaseId -q '.[0].databaseId')"
+gh run view --log "$(gh run list --workflow data-health.yml --limit 1 --json databaseId -q '.[0].databaseId')"
+```
+
+Or call the route directly (prints the JSON; the secret comes from your local `.env`
+without being echoed):
+
+```bash
+curl -s -H "Authorization: Bearer $(grep '^CRON_SECRET=' .env | cut -d= -f2-)" \
+	https://njt-track-predictor.vercel.app/api/cron/health
+```
 
 ## Rollover check
 
