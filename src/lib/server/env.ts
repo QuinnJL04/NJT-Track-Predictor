@@ -36,3 +36,19 @@ export const KV_REST_API_TOKEN = optional('KV_REST_API_TOKEN');
 export const DATABASE_URL = optional('DATABASE_URL');
 /** Bearer token required by /api/cron/log (Vercel Cron sends it automatically). */
 export const CRON_SECRET = optional('CRON_SECRET');
+
+/**
+ * MCP_DEV_OPEN=1 opens /api/mcp without sign-in, for local testing before OAuth lands
+ * (spec mcp-oauth-site.md §3.4). Any value is refused in production: the server won't start,
+ * so a dev shortcut can never reach a deployment.
+ */
+export function mcpDevOpen(env: Record<string, string | undefined> = process.env): boolean {
+	const value = env.MCP_DEV_OPEN;
+	if (!value) return false;
+	if (env.NODE_ENV === 'production') {
+		throw new Error('MCP_DEV_OPEN is for local development only; unset it in production');
+	}
+	return value === '1';
+}
+
+export const MCP_DEV_OPEN = mcpDevOpen();
