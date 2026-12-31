@@ -26,7 +26,8 @@ export default defineConfig({
 	webServer: {
 		command: `npm run dev -- --port ${PORT}`,
 		url: `http://localhost:${PORT}`,
-		env: { DATA_SOURCE: 'mock' },
+		// MCP_DEV_OPEN opens /api/mcp without sign-in (dev only) so e2e can drive it.
+		env: { DATA_SOURCE: 'mock', MCP_DEV_OPEN: '1' },
 		reuseExistingServer: !process.env.CI,
 		timeout: 120_000
 	}
