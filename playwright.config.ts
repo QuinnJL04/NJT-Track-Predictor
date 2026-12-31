@@ -1,6 +1,7 @@
 import { defineConfig, devices } from '@playwright/test';
 
-const PORT = 3000;
+// E2E_PORT lets several worktrees run e2e at once without reusing each other's server.
+const PORT = Number(process.env.E2E_PORT ?? 3000);
 
 export default defineConfig({
 	testDir: 'e2e',
