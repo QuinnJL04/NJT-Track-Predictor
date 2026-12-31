@@ -1,6 +1,7 @@
 import { readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { isHoliday } from '@/lib/holidays';
 import committedModel from './model.json';
 import {
 	PREDICTION_MODEL,
@@ -35,6 +36,7 @@ type KeyCase = {
 		daytype: string;
 		operatingDay: string;
 		departureDate: string;
+		holiday: boolean;
 	};
 };
 
@@ -73,7 +75,7 @@ describe('features match the shared key vectors', () => {
 	const cases = load<KeyCase[]>(FIXTURES, 'keys.json');
 
 	it('covers every case', () => {
-		expect(cases).toHaveLength(53);
+		expect(cases).toHaveLength(59);
 	});
 
 	it.each(cases.map((c, i) => [i, c.input.line, c.input.departsAt, c] as const))(
@@ -87,7 +89,8 @@ describe('features match the shared key vectors', () => {
 				hourblock: f.hourblock,
 				daytype: f.daytype,
 				operatingDay: f.operatingDay,
-				departureDate: f.departureDate
+				departureDate: f.departureDate,
+				holiday: isHoliday(f.operatingDay)
 			}).toEqual(c.expected);
 		}
 	);

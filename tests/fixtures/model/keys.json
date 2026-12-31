@@ -13,7 +13,8 @@
 			"hourblock": 5,
 			"daytype": "saturday",
 			"operatingDay": "2026-12-05",
-			"departureDate": "2026-12-05"
+			"departureDate": "2026-12-05",
+			"holiday": false
 		}
 	},
 	{
@@ -30,7 +31,8 @@
 			"hourblock": 5,
 			"daytype": "saturday",
 			"operatingDay": "2026-12-05",
-			"departureDate": "2026-12-05"
+			"departureDate": "2026-12-05",
+			"holiday": false
 		}
 	},
 	{
@@ -47,7 +49,8 @@
 			"hourblock": 5,
 			"daytype": "saturday",
 			"operatingDay": "2026-12-05",
-			"departureDate": "2026-12-05"
+			"departureDate": "2026-12-05",
+			"holiday": false
 		}
 	},
 	{
@@ -64,7 +67,8 @@
 			"hourblock": 6,
 			"daytype": "saturday",
 			"operatingDay": "2026-12-05",
-			"departureDate": "2026-12-05"
+			"departureDate": "2026-12-05",
+			"holiday": false
 		}
 	},
 	{
@@ -81,7 +85,8 @@
 			"hourblock": 6,
 			"daytype": "saturday",
 			"operatingDay": "2026-12-05",
-			"departureDate": "2026-12-05"
+			"departureDate": "2026-12-05",
+			"holiday": false
 		}
 	},
 	{
@@ -98,7 +103,8 @@
 			"hourblock": 0,
 			"daytype": "weekday",
 			"operatingDay": "2026-12-04",
-			"departureDate": "2026-12-05"
+			"departureDate": "2026-12-05",
+			"holiday": false
 		}
 	},
 	{
@@ -115,7 +121,8 @@
 			"hourblock": 0,
 			"daytype": "weekday",
 			"operatingDay": "2026-12-04",
-			"departureDate": "2026-12-05"
+			"departureDate": "2026-12-05",
+			"holiday": false
 		}
 	},
 	{
@@ -132,7 +139,8 @@
 			"hourblock": 0,
 			"daytype": "weekday",
 			"operatingDay": "2026-12-04",
-			"departureDate": "2026-12-05"
+			"departureDate": "2026-12-05",
+			"holiday": false
 		}
 	},
 	{
@@ -149,7 +157,8 @@
 			"hourblock": 0,
 			"daytype": "weekday",
 			"operatingDay": "2026-12-04",
-			"departureDate": "2026-12-05"
+			"departureDate": "2026-12-05",
+			"holiday": false
 		}
 	},
 	{
@@ -166,7 +175,8 @@
 			"hourblock": 0,
 			"daytype": "saturday",
 			"operatingDay": "2026-12-05",
-			"departureDate": "2026-12-06"
+			"departureDate": "2026-12-06",
+			"holiday": false
 		}
 	},
 	{
@@ -183,7 +193,8 @@
 			"hourblock": 2,
 			"daytype": "saturday",
 			"operatingDay": "2026-12-05",
-			"departureDate": "2026-12-05"
+			"departureDate": "2026-12-05",
+			"holiday": false
 		}
 	},
 	{
@@ -200,7 +211,8 @@
 			"hourblock": 3,
 			"daytype": "weekday",
 			"operatingDay": "2026-12-07",
-			"departureDate": "2026-12-07"
+			"departureDate": "2026-12-07",
+			"holiday": false
 		}
 	},
 	{
@@ -217,7 +229,8 @@
 			"hourblock": 3,
 			"daytype": "weekday",
 			"operatingDay": "2026-12-07",
-			"departureDate": "2026-12-07"
+			"departureDate": "2026-12-07",
+			"holiday": false
 		}
 	},
 	{
@@ -234,7 +247,8 @@
 			"hourblock": 4,
 			"daytype": "weekday",
 			"operatingDay": "2026-12-07",
-			"departureDate": "2026-12-07"
+			"departureDate": "2026-12-07",
+			"holiday": false
 		}
 	},
 	{
@@ -251,7 +265,8 @@
 			"hourblock": 4,
 			"daytype": "weekday",
 			"operatingDay": "2026-12-07",
-			"departureDate": "2026-12-07"
+			"departureDate": "2026-12-07",
+			"holiday": false
 		}
 	},
 	{
@@ -268,7 +283,8 @@
 			"hourblock": 4,
 			"daytype": "weekday",
 			"operatingDay": "2026-12-07",
-			"departureDate": "2026-12-07"
+			"departureDate": "2026-12-07",
+			"holiday": false
 		}
 	},
 	{
@@ -285,7 +301,8 @@
 			"hourblock": 5,
 			"daytype": "weekday",
 			"operatingDay": "2026-12-07",
-			"departureDate": "2026-12-07"
+			"departureDate": "2026-12-07",
+			"holiday": false
 		}
 	},
 	{
@@ -302,7 +319,8 @@
 			"hourblock": 5,
 			"daytype": "weekday",
 			"operatingDay": "2026-12-07",
-			"departureDate": "2026-12-07"
+			"departureDate": "2026-12-07",
+			"holiday": false
 		}
 	},
 	{
@@ -319,7 +337,8 @@
 			"hourblock": 5,
 			"daytype": "weekday",
 			"operatingDay": "2026-12-07",
-			"departureDate": "2026-12-07"
+			"departureDate": "2026-12-07",
+			"holiday": false
 		}
 	},
 	{
@@ -336,7 +355,8 @@
 			"hourblock": 6,
 			"daytype": "weekday",
 			"operatingDay": "2026-12-07",
-			"departureDate": "2026-12-07"
+			"departureDate": "2026-12-07",
+			"holiday": false
 		}
 	},
 	{
@@ -353,7 +373,8 @@
 			"hourblock": 6,
 			"daytype": "weekday",
 			"operatingDay": "2026-12-07",
-			"departureDate": "2026-12-07"
+			"departureDate": "2026-12-07",
+			"holiday": false
 		}
 	},
 	{
@@ -370,7 +391,8 @@
 			"hourblock": 5,
 			"daytype": "saturday",
 			"operatingDay": "2026-12-05",
-			"departureDate": "2026-12-05"
+			"departureDate": "2026-12-05",
+			"holiday": false
 		}
 	},
 	{
@@ -387,7 +409,8 @@
 			"hourblock": 6,
 			"daytype": "saturday",
 			"operatingDay": "2026-12-05",
-			"departureDate": "2026-12-05"
+			"departureDate": "2026-12-05",
+			"holiday": false
 		}
 	},
 	{
@@ -404,7 +427,8 @@
 			"hourblock": 2,
 			"daytype": "weekday",
 			"operatingDay": "2026-12-07",
-			"departureDate": "2026-12-07"
+			"departureDate": "2026-12-07",
+			"holiday": false
 		}
 	},
 	{
@@ -421,7 +445,8 @@
 			"hourblock": 2,
 			"daytype": "weekday",
 			"operatingDay": "2026-12-07",
-			"departureDate": "2026-12-07"
+			"departureDate": "2026-12-07",
+			"holiday": false
 		}
 	},
 	{
@@ -438,7 +463,8 @@
 			"hourblock": 2,
 			"daytype": "weekday",
 			"operatingDay": "2026-12-07",
-			"departureDate": "2026-12-07"
+			"departureDate": "2026-12-07",
+			"holiday": false
 		}
 	},
 	{
@@ -455,7 +481,8 @@
 			"hourblock": 6,
 			"daytype": "weekday",
 			"operatingDay": "2026-12-07",
-			"departureDate": "2026-12-07"
+			"departureDate": "2026-12-07",
+			"holiday": false
 		}
 	},
 	{
@@ -472,7 +499,8 @@
 			"hourblock": 7,
 			"daytype": "weekday",
 			"operatingDay": "2026-12-07",
-			"departureDate": "2026-12-07"
+			"departureDate": "2026-12-07",
+			"holiday": false
 		}
 	},
 	{
@@ -489,7 +517,8 @@
 			"hourblock": 7,
 			"daytype": "weekday",
 			"operatingDay": "2026-12-07",
-			"departureDate": "2026-12-07"
+			"departureDate": "2026-12-07",
+			"holiday": false
 		}
 	},
 	{
@@ -506,7 +535,8 @@
 			"hourblock": 7,
 			"daytype": "weekday",
 			"operatingDay": "2026-12-07",
-			"departureDate": "2026-12-07"
+			"departureDate": "2026-12-07",
+			"holiday": false
 		}
 	},
 	{
@@ -523,7 +553,8 @@
 			"hourblock": 7,
 			"daytype": "weekday",
 			"operatingDay": "2026-12-07",
-			"departureDate": "2026-12-07"
+			"departureDate": "2026-12-07",
+			"holiday": false
 		}
 	},
 	{
@@ -540,7 +571,8 @@
 			"hourblock": 7,
 			"daytype": "weekday",
 			"operatingDay": "2026-12-04",
-			"departureDate": "2026-12-04"
+			"departureDate": "2026-12-04",
+			"holiday": false
 		}
 	},
 	{
@@ -557,7 +589,8 @@
 			"hourblock": 0,
 			"daytype": "weekday",
 			"operatingDay": "2026-12-04",
-			"departureDate": "2026-12-05"
+			"departureDate": "2026-12-05",
+			"holiday": false
 		}
 	},
 	{
@@ -574,7 +607,8 @@
 			"hourblock": 0,
 			"daytype": "weekday",
 			"operatingDay": "2026-12-04",
-			"departureDate": "2026-12-05"
+			"departureDate": "2026-12-05",
+			"holiday": false
 		}
 	},
 	{
@@ -591,7 +625,8 @@
 			"hourblock": 1,
 			"daytype": "saturday",
 			"operatingDay": "2026-12-05",
-			"departureDate": "2026-12-05"
+			"departureDate": "2026-12-05",
+			"holiday": false
 		}
 	},
 	{
@@ -608,7 +643,8 @@
 			"hourblock": 0,
 			"daytype": "sunday",
 			"operatingDay": "2026-12-06",
-			"departureDate": "2026-12-07"
+			"departureDate": "2026-12-07",
+			"holiday": false
 		}
 	},
 	{
@@ -625,7 +661,8 @@
 			"hourblock": 0,
 			"daytype": "weekday",
 			"operatingDay": "2026-12-07",
-			"departureDate": "2026-12-08"
+			"departureDate": "2026-12-08",
+			"holiday": false
 		}
 	},
 	{
@@ -642,7 +679,8 @@
 			"hourblock": 5,
 			"daytype": "saturday",
 			"operatingDay": "2026-03-07",
-			"departureDate": "2026-03-07"
+			"departureDate": "2026-03-07",
+			"holiday": false
 		}
 	},
 	{
@@ -659,7 +697,8 @@
 			"hourblock": 0,
 			"daytype": "saturday",
 			"operatingDay": "2026-03-07",
-			"departureDate": "2026-03-08"
+			"departureDate": "2026-03-08",
+			"holiday": false
 		}
 	},
 	{
@@ -676,7 +715,8 @@
 			"hourblock": 0,
 			"daytype": "saturday",
 			"operatingDay": "2026-03-07",
-			"departureDate": "2026-03-08"
+			"departureDate": "2026-03-08",
+			"holiday": false
 		}
 	},
 	{
@@ -693,7 +733,8 @@
 			"hourblock": 1,
 			"daytype": "saturday",
 			"operatingDay": "2026-03-07",
-			"departureDate": "2026-03-08"
+			"departureDate": "2026-03-08",
+			"holiday": false
 		}
 	},
 	{
@@ -710,7 +751,8 @@
 			"hourblock": 1,
 			"daytype": "saturday",
 			"operatingDay": "2026-03-07",
-			"departureDate": "2026-03-08"
+			"departureDate": "2026-03-08",
+			"holiday": false
 		}
 	},
 	{
@@ -727,7 +769,8 @@
 			"hourblock": 1,
 			"daytype": "sunday",
 			"operatingDay": "2026-03-08",
-			"departureDate": "2026-03-08"
+			"departureDate": "2026-03-08",
+			"holiday": false
 		}
 	},
 	{
@@ -744,7 +787,8 @@
 			"hourblock": 5,
 			"daytype": "sunday",
 			"operatingDay": "2026-03-08",
-			"departureDate": "2026-03-08"
+			"departureDate": "2026-03-08",
+			"holiday": false
 		}
 	},
 	{
@@ -761,7 +805,8 @@
 			"hourblock": 0,
 			"daytype": "sunday",
 			"operatingDay": "2026-03-08",
-			"departureDate": "2026-03-09"
+			"departureDate": "2026-03-09",
+			"holiday": false
 		}
 	},
 	{
@@ -778,7 +823,8 @@
 			"hourblock": 5,
 			"daytype": "saturday",
 			"operatingDay": "2026-10-31",
-			"departureDate": "2026-10-31"
+			"departureDate": "2026-10-31",
+			"holiday": false
 		}
 	},
 	{
@@ -795,7 +841,8 @@
 			"hourblock": 0,
 			"daytype": "saturday",
 			"operatingDay": "2026-10-31",
-			"departureDate": "2026-11-01"
+			"departureDate": "2026-11-01",
+			"holiday": false
 		}
 	},
 	{
@@ -812,7 +859,8 @@
 			"hourblock": 0,
 			"daytype": "saturday",
 			"operatingDay": "2026-10-31",
-			"departureDate": "2026-11-01"
+			"departureDate": "2026-11-01",
+			"holiday": false
 		}
 	},
 	{
@@ -829,7 +877,8 @@
 			"hourblock": 0,
 			"daytype": "sunday",
 			"operatingDay": "2026-11-01",
-			"departureDate": "2026-11-01"
+			"departureDate": "2026-11-01",
+			"holiday": false
 		}
 	},
 	{
@@ -846,7 +895,8 @@
 			"hourblock": 0,
 			"daytype": "sunday",
 			"operatingDay": "2026-11-01",
-			"departureDate": "2026-11-01"
+			"departureDate": "2026-11-01",
+			"holiday": false
 		}
 	},
 	{
@@ -863,7 +913,8 @@
 			"hourblock": 1,
 			"daytype": "sunday",
 			"operatingDay": "2026-11-01",
-			"departureDate": "2026-11-01"
+			"departureDate": "2026-11-01",
+			"holiday": false
 		}
 	},
 	{
@@ -880,7 +931,8 @@
 			"hourblock": 5,
 			"daytype": "sunday",
 			"operatingDay": "2026-11-01",
-			"departureDate": "2026-11-01"
+			"departureDate": "2026-11-01",
+			"holiday": false
 		}
 	},
 	{
@@ -897,7 +949,116 @@
 			"hourblock": 0,
 			"daytype": "sunday",
 			"operatingDay": "2026-11-01",
-			"departureDate": "2026-11-02"
+			"departureDate": "2026-11-02",
+			"holiday": false
+		}
+	},
+	{
+		"input": {
+			"trainNumber": "3829",
+			"line": "Northeast Corridor Line",
+			"destination": "Trenton",
+			"departsAt": "2026-11-26T22:00:00.000Z"
+		},
+		"expected": {
+			"lineCode": "NE",
+			"dest": "trenton",
+			"hour": 17,
+			"hourblock": 5,
+			"daytype": "weekday",
+			"operatingDay": "2026-11-26",
+			"departureDate": "2026-11-26",
+			"holiday": true
+		}
+	},
+	{
+		"input": {
+			"trainNumber": "3831",
+			"line": "Northeast Corridor Line",
+			"destination": "Trenton",
+			"departsAt": "2026-12-26T22:00:00.000Z"
+		},
+		"expected": {
+			"lineCode": "NE",
+			"dest": "trenton",
+			"hour": 17,
+			"hourblock": 5,
+			"daytype": "saturday",
+			"operatingDay": "2026-12-26",
+			"departureDate": "2026-12-26",
+			"holiday": false
+		}
+	},
+	{
+		"input": {
+			"trainNumber": "3833",
+			"line": "Northeast Corridor Line",
+			"destination": "Trenton",
+			"departsAt": "2026-12-31T07:30:00.000Z"
+		},
+		"expected": {
+			"lineCode": "NE",
+			"dest": "trenton",
+			"hour": 2,
+			"hourblock": 0,
+			"daytype": "weekday",
+			"operatingDay": "2026-12-30",
+			"departureDate": "2026-12-31",
+			"holiday": false
+		}
+	},
+	{
+		"input": {
+			"trainNumber": "3835",
+			"line": "Northeast Corridor Line",
+			"destination": "Trenton",
+			"departsAt": "2027-01-01T06:30:00.000Z"
+		},
+		"expected": {
+			"lineCode": "NE",
+			"dest": "trenton",
+			"hour": 1,
+			"hourblock": 0,
+			"daytype": "weekday",
+			"operatingDay": "2026-12-31",
+			"departureDate": "2027-01-01",
+			"holiday": true
+		}
+	},
+	{
+		"input": {
+			"trainNumber": "3837",
+			"line": "Northeast Corridor Line",
+			"destination": "Trenton",
+			"departsAt": "2027-01-01T08:00:00.000Z"
+		},
+		"expected": {
+			"lineCode": "NE",
+			"dest": "trenton",
+			"hour": 3,
+			"hourblock": 1,
+			"daytype": "weekday",
+			"operatingDay": "2027-01-01",
+			"departureDate": "2027-01-01",
+			"holiday": true
+		}
+	},
+	{
+		"input": {
+			"trainNumber": "3839",
+			"line": "Northeast Corridor Line",
+			"destination": "Trenton",
+			"departsAt": "2027-01-02T08:00:00.000Z"
+		},
+		"expected": {
+			"lineCode": "NE",
+			"dest": "trenton",
+			"hour": 3,
+			"hourblock": 1,
+			"daytype": "saturday",
+			"operatingDay": "2027-01-02",
+			"departureDate": "2027-01-02",
+			"holiday": false
 		}
 	}
 ]

@@ -210,7 +210,10 @@ model/
 
 **Data rules**: the model trains on `track_labels` only. `track_observations` is used to
 compare the stub's logged `first_prediction` with the truth in the report. It isn't used
-for training.
+for training. Labels whose operating day is in `model/penntrack_model/holidays.json`
+(NJT holidays and early-getaway days, 2026–2027, shared with `src/lib/holidays.ts`) are
+left out of training, evaluation and the refit; they don't count toward the 14 days. The
+logger and label pipeline still record them.
 
 **Evaluation**: needs **≥ 14 operating days** of labels.
 
@@ -329,7 +332,8 @@ Rules for every PR:
 
 ## 8. Non-goals (v1)
 
-Stations other than New York Penn; Amtrak; holiday calendars; non-backoff models (a v2
+Stations other than New York Penn; Amtrak; holiday-specific predictions (holidays are only
+excluded from training, §4.4); non-backoff models (a v2
 can reuse the `model.json` interface by bumping `schema`); accounts and notifications.
 
 ## 9. Risks

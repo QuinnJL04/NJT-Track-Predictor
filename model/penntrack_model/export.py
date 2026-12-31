@@ -9,12 +9,13 @@ from __future__ import annotations
 import json
 import random
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import date, datetime
 from pathlib import Path
 
 from penntrack_model import time as nytime
 from penntrack_model.data import Label, Observation
 from penntrack_model.evaluate import Evaluation, evaluate, examples, operating_days, write_report
+from penntrack_model.holidays import HOLIDAYS, Holiday, split_holidays
 from penntrack_model.model import ALPHA, BackoffModel
 
 MODEL_NAME = "backoff-v1"
@@ -96,6 +97,7 @@ def export(
     report_dir: Path | None = None,
     observations: list[Observation] | None = None,
     current_model: BackoffModel | None = None,
+    holidays: dict[date, Holiday] = HOLIDAYS,
 ) -> ExportResult:
     """Evaluate, check the gates, refit on all labels and write the files.
 
@@ -103,12 +105,13 @@ def export(
     0.02 on the same test week. Raises NotEnoughData (fewer than 14 operating days) or
     ExportRefused.
     """
-    evaluation = evaluate(labels, observations, current_model)
+    evaluation = evaluate(labels, observations, current_model, holidays)
     report_path = write_report(evaluation, report_dir, trained_at) if report_dir else None
     failures = evaluation.gate_failures()
     if failures:
         raise ExportRefused(f"{'; '.join(failures)}; nothing exported")
 
+    labels, _ = split_holidays(labels, holidays)  # holidays stay out of the refit too
     model = BackoffModel.fit(examples(labels), alpha=ALPHA)  # refit on all data
     model_text = to_json_text(build_model_document(model, labels, evaluation, trained_at))
     size = len(model_text.encode("utf-8"))

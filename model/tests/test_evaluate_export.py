@@ -15,6 +15,7 @@ from penntrack_model.data import Observation, read_labels_csv, write_labels_csv
 from penntrack_model.evaluate import NotEnoughData, evaluate, operating_days
 from penntrack_model.export import MAX_MODEL_BYTES, ExportRefused, export, load_model
 from penntrack_model.fixtures import KEY_CASES, build_keys, write_fixtures
+from penntrack_model.holidays import split_holidays
 from penntrack_model.keys import LEVELS, features_for
 from penntrack_model.synthetic import generate_labels
 
@@ -66,10 +67,11 @@ def test_fourteen_days_is_enough():
 
 def test_split_holds_out_the_last_seven_operating_days(synthetic_labels):
     evaluation = evaluate(synthetic_labels)
-    days = operating_days(synthetic_labels)
+    regular, _ = split_holidays(synthetic_labels)
+    days = operating_days(regular)
     assert evaluation.test_days == days[-7:]
     assert evaluation.train_days == days[:-7]
-    assert evaluation.train_rows + evaluation.metrics.test_rows == len(synthetic_labels)
+    assert evaluation.train_rows + evaluation.metrics.test_rows == len(regular)
 
 
 def test_metrics_are_sane_and_beat_the_baseline(synthetic_labels):
@@ -119,12 +121,12 @@ def test_model_json_shape(exported):
     assert document["schema"] == 1
     assert document["model"] == "backoff-v1"
     assert document["trainedAt"] == "2026-11-30T08:00:00Z"
-    assert document["data"] == {"from": "2026-11-02", "to": "2026-11-29", "labels": 3198, "operatingDays": 28}
+    assert document["data"] == {"from": "2026-11-02", "to": "2026-11-29", "labels": 2771, "operatingDays": 25}
     assert document["params"] == {"alpha": 3}
     assert document["tracks"] == [str(n) for n in range(1, 15)]
     assert list(document["counts"]) == list(LEVELS)
     assert list(document["counts"]["global"]) == [""]
-    assert sum(document["counts"]["global"][""].values()) == 3198
+    assert sum(document["counts"]["global"][""].values()) == 2771
     for table in document["counts"].values():
         for tracks in table.values():
             assert set(tracks) <= set(document["tracks"])

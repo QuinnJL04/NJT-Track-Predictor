@@ -16,6 +16,7 @@ from pathlib import Path
 
 from penntrack_model import time as nytime
 from penntrack_model.export import export, to_json_text
+from penntrack_model.holidays import is_holiday
 from penntrack_model.keys import features_for
 from penntrack_model.synthetic import generate_labels
 
@@ -85,6 +86,13 @@ KEY_CASES: list[tuple[str, str, str, str]] = [
     ("7897", "No Jersey Coast", "Long Branch", "2026-11-01T08:00:00.000Z"),
     ("7899", "No Jersey Coast", "Long Branch", "2026-11-01T22:00:00.000Z"),
     ("7901", "No Jersey Coast", "Long Branch", "2026-11-02T05:00:00.000Z"),
+    # Holidays (holidays.json) follow the operating day.
+    ("3829", "Northeast Corridor Line", "Trenton", "2026-11-26T22:00:00.000Z"),
+    ("3831", "Northeast Corridor Line", "Trenton", "2026-12-26T22:00:00.000Z"),
+    ("3833", "Northeast Corridor Line", "Trenton", "2026-12-31T07:30:00.000Z"),
+    ("3835", "Northeast Corridor Line", "Trenton", "2027-01-01T06:30:00.000Z"),
+    ("3837", "Northeast Corridor Line", "Trenton", "2027-01-01T08:00:00.000Z"),
+    ("3839", "Northeast Corridor Line", "Trenton", "2027-01-02T08:00:00.000Z"),
 ]
 
 
@@ -106,6 +114,7 @@ def key_case(train_number: str, line: str, destination: str, departs_at: str) ->
             "daytype": features.daytype,
             "operatingDay": features.operating_day.isoformat(),
             "departureDate": features.departure_date.isoformat(),
+            "holiday": is_holiday(features.operating_day),
         },
     }
 
