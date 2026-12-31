@@ -42,16 +42,25 @@ beforeEach(async () => {
 
 const ymd = (day: string) => day.split('-').map(Number) as [number, number, number];
 
-/** `count` labels on `day`, every 10 minutes from 05:00, the last one at `lastAt` (NY h:m). */
-async function seedLabels(day: string, count: number, lastAt: [number, number] = [23, 40]) {
+/**
+ * `count` labels on `day`, every 10 minutes from 05:00, the last one at `lastAt` (NY h:m),
+ * all last captured by the late run at 01:50 the next morning unless `capturedAt` says.
+ */
+async function seedLabels(
+	day: string,
+	count: number,
+	lastAt: [number, number] = [23, 40],
+	capturedAt?: number
+) {
 	const [y, m, d] = ymd(day);
 	const last = fromNyWallClock(y, m, d, ...lastAt);
+	const captured = new Date(capturedAt ?? fromNyWallClock(y, m, d + 1, 1, 50)).toISOString();
 	await pg.query(`DELETE FROM track_labels WHERE departure_date = $1`, [day]);
 	for (let i = 0; i < count; i++) {
 		const at = new Date(i === count - 1 ? last : fromNyWallClock(y, m, d, 5) + i * 10 * 60_000);
 		await pg.query(
-			`INSERT INTO track_labels VALUES ($1, $2, 'Northeast Corridor Line', 'NE', 'Trenton', $3, '1', $3, $3)`,
-			[String(1000 + i), day, at.toISOString()]
+			`INSERT INTO track_labels VALUES ($1, $2, 'Northeast Corridor Line', 'NE', 'Trenton', $3, '1', $4, $4)`,
+			[String(1000 + i), day, at.toISOString(), captured]
 		);
 	}
 }
@@ -186,6 +195,24 @@ describe('late_trains', () => {
 			status: 'ok',
 			detail: 'latest labeled departure 23:00'
 		});
+	});
+
+	it('warns when no label was captured after midnight, however late the trains', async () => {
+		// Only the evening run (23:20) captured: its 23:03 train passes the 23:00 rule, but the
+		// late run never re-captured the day, so the 23:05–23:59 trains are probably missing.
+		await seedLabels(YESTERDAY, 50, [23, 3], fromNyWallClock(2027, 1, 13, 23, 20));
+		const [, late] = await checkLabels(db, YESTERDAY);
+		expect(late).toEqual({
+			name: 'late_trains',
+			status: 'warn',
+			detail:
+				'latest labeled departure 23:03, but no label for 2027-01-13 was captured after midnight: the late run probably missed the last trains (timetable rollover, see docs/operations.md#rollover-check), or it didn’t run'
+		});
+		// One row re-captured at 00:00 exactly is enough.
+		await pg.query(`UPDATE track_labels SET captured_at = $1 WHERE train_number = '1000'`, [
+			new Date(fromNyWallClock(2027, 1, 14)).toISOString()
+		]);
+		expect((await checkLabels(db, YESTERDAY))[1].status).toBe('ok');
 	});
 
 	it('ignores the next day’s after-midnight trains', async () => {

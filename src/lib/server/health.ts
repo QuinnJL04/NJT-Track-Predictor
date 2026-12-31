@@ -65,13 +65,14 @@ const median = (xs: number[]) => {
 
 const toIso = (v: unknown) => (v instanceof Date ? v.toISOString() : String(v));
 
-type LabelDay = { day: string; n: number; last: unknown };
+type LabelDay = { day: string; n: number; last: unknown; captured: unknown };
 
 /** `labels` and `late_trains` for `day`, from one query over the recent label days. */
 export async function checkLabels(db: Db, day: string): Promise<Check[]> {
 	const t = HEALTH_THRESHOLDS;
 	const rows = (await db.query(
-		`SELECT departure_date::text AS day, count(*)::int AS n, max(scheduled_departure) AS last
+		`SELECT departure_date::text AS day, count(*)::int AS n, max(scheduled_departure) AS last,
+			max(captured_at) AS captured
 		FROM track_labels
 		WHERE departure_date BETWEEN $1::date - $2::int AND $1::date
 		GROUP BY departure_date`,
@@ -129,14 +130,29 @@ export async function checkLabels(db: Db, day: string): Promise<Check[]> {
 		const lastIso = toIso(today.last);
 		const minute = nyMinuteOfDay(lastIso);
 		const at = nyIsoLocal(lastIso).slice(11, 16);
+		// The evening run (about 23:20) already reaches trains up to about 23:05, so a late
+		// departure alone doesn't prove the late run worked. It re-captures the whole day when
+		// the timetable hasn't rolled over, so some label of `day` must be captured after
+		// midnight that ended it.
+		const [y, m, d] = day.split('-').map(Number);
+		const midnight = fromNyWallClock(y, m, d + 1);
+		const lateRun = Date.parse(toIso(today.captured)) >= midnight;
+		const why =
+			'the late run probably missed the last trains (timetable rollover, see docs/operations.md#rollover-check)';
 		late =
 			minute < t.lateTrainsAfterMinute
 				? {
 						name: 'late_trains',
 						status: 'warn',
-						detail: `latest labeled departure ${at}, before ${hhmm(t.lateTrainsAfterMinute)}: the late run probably missed the last trains (timetable rollover, see docs/operations.md#rollover-check)`
+						detail: `latest labeled departure ${at}, before ${hhmm(t.lateTrainsAfterMinute)}: ${why}`
 					}
-				: { name: 'late_trains', status: 'ok', detail: `latest labeled departure ${at}` };
+				: !lateRun
+					? {
+							name: 'late_trains',
+							status: 'warn',
+							detail: `latest labeled departure ${at}, but no label for ${day} was captured after midnight: ${why}, or it didn’t run`
+						}
+					: { name: 'late_trains', status: 'ok', detail: `latest labeled departure ${at}` };
 	}
 	return [labels, late];
 }
