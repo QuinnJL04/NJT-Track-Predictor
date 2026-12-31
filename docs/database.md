@@ -32,7 +32,7 @@ What the live board showed, one row per train per service date
 | `first_seen_at`       | timestamptz | `fetchedAt` of the first board that listed the train                                                     |
 | `last_seen_at`        | timestamptz | `fetchedAt` of the latest board that listed it                                                           |
 | `first_prediction`    | jsonb       | Prediction at first sight, best first: `[{"track":"3","p":0.62}, …]`. NULL if a track was already posted |
-| `prediction_model`    | text        | What made it: `stub` or `backoff-v1@<trainedAt>`                                                         |
+| `prediction_model`    | text        | What made it: `stub` or `backoff-v2@<trainedAt>`                                                         |
 | `first_posted_track`  | text        | The first track NJT posted                                                                               |
 | `track_posted_at`     | timestamptz | `fetchedAt` of the first board showing a posted track                                                    |
 | `posted_track`        | text        | The latest posted track (NJT sometimes reassigns)                                                        |

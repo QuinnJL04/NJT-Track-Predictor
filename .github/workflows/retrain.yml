@@ -6,6 +6,9 @@
 # 2. Train, evaluate on the last 7 operating days, and re-score the current model.json on
 #    the same week. Export only if the new model beats the baseline and its top-1 is at
 #    least the current model's minus 0.02 (any model beats the placeholder).
+#    Training weights recent labels more (half-life 28 days, the CLI default); the report
+#    also shows the same split with no decay. The current model.json is re-scored as
+#    committed, including a backoff-v1 file from before the decay.
 # 3. Run npm test (golden parity) and pytest here: a PR opened with GITHUB_TOKEN does not
 #    trigger CI.
 # 4. Open the PR as github-actions[bot]. The owner reviews and merges.

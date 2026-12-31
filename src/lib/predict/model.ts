@@ -25,15 +25,25 @@ export const LEVELS = [
 
 export type Level = (typeof LEVELS)[number];
 
-/** A trained model.json (schema 1). */
+/**
+ * A trained model.json (schema 1). "backoff-v2" counts are recency-weighted (each label adds
+ * 0.5 ** (age in days / halfLifeDays), rounded to 4 decimals); "backoff-v1" counts are whole
+ * numbers and have no half-life or reference date. Prediction reads both the same way.
+ */
 export type TrackModel = {
 	schema: 1;
-	model: string; // e.g. "backoff-v1"
+	model: string; // e.g. "backoff-v2"
 	trainedAt: string; // e.g. "2026-12-20T03:00:00Z"
-	data: { from: string; to: string; labels: number; operatingDays: number };
-	params: { alpha: number };
+	data: {
+		from: string;
+		to: string;
+		labels: number;
+		operatingDays: number;
+		referenceDate?: string; // backoff-v2: the day whose labels count 1
+	};
+	params: { alpha: number; halfLifeDays?: number }; // halfLifeDays: backoff-v2; 0 = no decay
 	tracks: string[]; // numeric tracks first, in numeric order, then the rest
-	counts: Record<Level, Record<string, Record<string, number>>>; // level → key → track → count
+	counts: Record<Level, Record<string, Record<string, number>>>; // level → key → track → count (may be fractional)
 	metrics: Record<string, number | null>;
 };
 
@@ -102,9 +112,12 @@ export function compareTracks(a: string, b: string): number {
 /** Round down to 2 decimals. The 1e-9 keeps 0.29 (stored as 0.28999…) from showing as 0.28. */
 export const floorProbability = (p: number) => Math.floor(p * 100 + 1e-9) / 100;
 
-/** Sum of every count under one key: n_k in the spec. */
-const total = (counts: Record<string, number>) =>
-	Object.values(counts).reduce((sum, c) => sum + c, 0);
+/**
+ * Sum of every count under one key: n_k in the spec. Added in `tracks` order, as Python does:
+ * with fractional counts the order of the additions can change the last bit.
+ */
+const total = (tracks: string[], counts: Record<string, number>) =>
+	tracks.reduce((sum, t) => sum + (counts[t] ?? 0), 0);
 
 /**
  * p1(t) for every track, in the order of `model.tracks` (docs/archive/real-data-and-model.md §4.4
@@ -121,12 +134,12 @@ export function probabilities(model: TrackModel, f: Features): number[] {
 
 	const [globalLevel, globalKey] = keys[5];
 	const globalCounts = model.counts[globalLevel][globalKey] ?? {};
-	const globalTotal = total(globalCounts);
+	const globalTotal = total(tracks, globalCounts);
 	let p = tracks.map((t) => ((globalCounts[t] ?? 0) + 1) / (globalTotal + tracks.length));
 
 	for (const [level, key] of keys.slice(0, 5).reverse()) {
 		const counts = model.counts[level]?.[key] ?? {};
-		const n = total(counts);
+		const n = total(tracks, counts);
 		if (n > 0) {
 			p = tracks.map((t, i) => ((counts[t] ?? 0) + alpha * p[i]) / (n + alpha));
 		}

@@ -49,7 +49,7 @@ Notes:
   (the same number can appear on two dates around midnight).
 - In `get_track`, `posted` is the announced track or `null`; `predicted` lists up to 3
   tracks with probabilities while nothing is posted, and is empty once a track is. `model`
-  is `"stub"` until the first trained model ships, then `"backoff-v1@<trainedAt>"`.
+  is `"stub"` until the first trained model ships, then `"backoff-v2@<trainedAt>"`.
 - `notice` is `"Information may not be real time"`, present when the board is over 60 s
   old. `disclaimer` is the text in `src/lib/disclaimer.ts`.
 - If the board can't be fetched, a tool returns an error result ("The board is

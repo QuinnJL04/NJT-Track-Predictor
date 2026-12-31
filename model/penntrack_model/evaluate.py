@@ -6,7 +6,10 @@
 2. Train on every day except the last 7; test on the last 7.
 3. Measure top-1, top-3, mean log loss and calibration on the test week.
 4. Compare with a simple baseline: always guess the line's most common track.
-5. Optionally re-score the model currently in the app on the same test week, so a
+5. Score the same model without recency weighting too, so the report shows whether the
+   decay helps. The reference date for the weights is the last *training* day, never a
+   test-week day.
+6. Optionally re-score the model currently in the app on the same test week, so a
    retrain never replaces it with something clearly worse (docs/archive/real-data-and-model.md
    §4.6).
 """
@@ -23,7 +26,7 @@ from penntrack_model import time as nytime
 from penntrack_model.data import Label, Observation
 from penntrack_model.holidays import HOLIDAYS, Holiday, split_holidays
 from penntrack_model.keys import Features
-from penntrack_model.model import ALPHA, BackoffModel, track_sort_key
+from penntrack_model.model import ALPHA, DEFAULT_HALF_LIFE_DAYS, MODEL_NAME, BackoffModel, track_sort_key
 
 MIN_OPERATING_DAYS = 14
 TEST_DAYS = 7
@@ -78,7 +81,10 @@ class Evaluation:
     train_days: list[date]
     test_days: list[date]
     train_rows: int
-    metrics: Metrics
+    metrics: Metrics  # the model as it would be exported (with recency weighting)
+    half_life_days: float = DEFAULT_HALF_LIFE_DAYS
+    reference_date: date | None = None  # the last training day: weights are 1 there
+    undecayed: Metrics | None = None  # the same model without decay, when half_life_days > 0
     stub: StubComparison | None = None
     current: Metrics | None = None  # the committed model.json on the same test week, if trained
     notes: list[str] = field(default_factory=list)
@@ -227,24 +233,34 @@ def evaluate(
     observations: list[Observation] | None = None,
     current_model: BackoffModel | None = None,
     holidays: dict[date, Holiday] = HOLIDAYS,
+    half_life_days: float = DEFAULT_HALF_LIFE_DAYS,
 ) -> Evaluation:
     """Split, train on the earlier days, and measure on the last week.
 
     Labels on holiday operating days are dropped first, so they count toward neither the
-    14 days nor the test week. With `current_model` (the trained model.json the app uses
-    now), that model is scored on the same test week too. It is used as it is, not refitted.
+    14 days nor the test week. Recency weights are relative to the last training day, so
+    nothing about the test week leaks into training. With a half-life above 0 the same
+    split is also scored without decay, for comparison. With `current_model` (the trained
+    model.json the app uses now), that model is scored on the same test week too. It is
+    used as it is, not refitted.
     """
     labels, excluded = split_holidays(labels, holidays)
     train_labels, test_labels, train_days, test_days = split_by_operating_day(labels)
     train = examples(train_labels)
     test = examples(test_labels)
-    model = BackoffModel.fit(train, alpha=ALPHA)
+    reference_date = train_days[-1]
+    model = BackoffModel.fit(train, alpha=ALPHA, half_life_days=half_life_days, reference_date=reference_date)
     evaluation = Evaluation(
         train_days=train_days,
         test_days=test_days,
         train_rows=len(train),
         metrics=measure(model, train, test),
+        half_life_days=half_life_days,
+        reference_date=reference_date,
     )
+    if half_life_days > 0:
+        undecayed = BackoffModel.fit(train, alpha=ALPHA, half_life_days=0, reference_date=reference_date)
+        evaluation.undecayed = measure(undecayed, train, test)
     if observations is not None:
         evaluation.stub = compare_stub(test_labels, observations)
     if current_model is not None:
@@ -269,7 +285,14 @@ def _percent(value: float | None) -> str:
     return "n/a" if value is None else f"{value * 100:.1f}%"
 
 
-def render_report(evaluation: Evaluation, generated_at: datetime) -> str:
+def describe_half_life(half_life_days: float) -> str:
+    """'28 days' or 'none (every label counts 1)'."""
+    if half_life_days == 0:
+        return "none (every label counts 1)"
+    return f"{half_life_days:g} days"
+
+
+def render_report(evaluation: Evaluation, generated_at: datetime, model_name: str = MODEL_NAME) -> str:
     """The evaluation as a short Markdown document."""
     m = evaluation.metrics
     failures = evaluation.gate_failures()
@@ -277,7 +300,9 @@ def render_report(evaluation: Evaluation, generated_at: datetime) -> str:
     lines = [
         f"# Track model evaluation, {nytime.to_new_york(generated_at).date().isoformat()}",
         "",
-        f"Generated at {nytime.format_seconds(generated_at)}. Model `backoff-v1`, alpha = {ALPHA}.",
+        f"Generated at {nytime.format_seconds(generated_at)}. Model `{model_name}`, alpha = {ALPHA}, "
+        f"half-life {describe_half_life(evaluation.half_life_days)}, reference date "
+        f"{evaluation.reference_date} (the last training day; a label counts 0.5 ** (age in days / half-life)).",
         "",
         "## Data",
         "",
@@ -304,6 +329,20 @@ def render_report(evaluation: Evaluation, generated_at: datetime) -> str:
     if evaluation.current is not None:
         lines.append(f"| Current model.json, re-scored, top-1 | {_percent(evaluation.current.top1)} |")
     lines += ["", f"Export gate: **{gate}**.", ""]
+    if evaluation.undecayed is not None:
+        u = evaluation.undecayed
+        lines += [
+            "## Recency weighting",
+            "",
+            "The same split scored with and without decay. The exported model uses the decay.",
+            "",
+            f"| Metric | Half-life {evaluation.half_life_days:g} days | No decay |",
+            "| --- | --- | --- |",
+            f"| Top-1 accuracy | {_percent(m.top1)} | {_percent(u.top1)} |",
+            f"| Top-3 accuracy | {_percent(m.top3)} | {_percent(u.top3)} |",
+            f"| Mean log loss | {m.log_loss:.4f} | {u.log_loss:.4f} |",
+            "",
+        ]
     if evaluation.notes:
         lines += ["## Notes", ""] + [f"- {note}" for note in evaluation.notes] + [""]
     return "\n".join(lines)

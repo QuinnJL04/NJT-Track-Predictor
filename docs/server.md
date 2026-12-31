@@ -170,10 +170,11 @@ posted track.
   with made-up probabilities. It keeps the UI and data pipeline honest about shape, not
   about tracks. `PREDICTION_MODEL` is `"stub"`.
 - **Model** (after the first retrain is merged): `model.json` with `schema: 1` holds
-  track counts at six levels. `model.ts` implements the same arithmetic as the Python
-  code, step for step, and `golden.json` checks that both give identical results.
-  `PREDICTION_MODEL` becomes `"backoff-v1@<trainedAt>"`, which `track_observations` and
-  `get_track` record.
+  track counts at six levels. Since `backoff-v2` the counts are recency-weighted
+  decimals (4 places); a `backoff-v1` file with whole counts still loads. `model.ts`
+  implements the same arithmetic as the Python code, step for step, and `golden.json`
+  checks that both give identical results. `PREDICTION_MODEL` becomes
+  `"backoff-v2@<trainedAt>"`, which `track_observations` and `get_track` record.
 
 The file is imported statically, so the build never depends on a missing file, and
 `server-only` keeps its per-train counts out of the browser bundle.
@@ -189,11 +190,15 @@ that learns track probabilities from `track_labels`. Full explanation:
   the operating day).
 - **Back-off levels**, most specific first: `train|daytype`, `train`,
   `line|dest|hour|daytype`, `line|hourblock`, `line`, `global`. Training counts tracks
-  at each level. Prediction starts from the global counts (plus one per track) and
+  at each level. Each label counts `0.5 ** (age_days / 28)`: 1 on the last operating day
+  in the data (`data.referenceDate`), 0.5 four weeks earlier, so the model follows
+  timetable changes (half-life `params.halfLifeDays`, `--half-life-days`; 0 = no decay).
+  Prediction starts from the global counts (plus one per track) and
   blends in each more specific level that has seen the key, with weight α = 3. The top
   3 tracks are returned, probabilities floored to 2 decimals.
 - **Evaluation gate**: needs 14 operating days (holidays excluded). Tests on the last 7,
-  reports top-1, top-3, log loss and calibration in `model/reports/<date>.md`. Exports
+  reports top-1, top-3, log loss and calibration in `model/reports/<date>.md`, with
+  and without the decay side by side (weights relative to the last training day). Exports
   only if top-1 beats the per-line most-common-track baseline and isn't more than 0.02
   below the current model's, and `model.json` stays under 500 KB.
 

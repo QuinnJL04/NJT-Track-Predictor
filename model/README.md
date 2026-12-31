@@ -45,7 +45,10 @@ Input is either `--labels data/labels.csv` (from `npm run data:export`) or
 `--current-model src/lib/predict/model.json` (on `evaluate` and `export`) re-scores the
 model the app uses now on the same test week and adds it to the report; `export` then
 also requires the new top-1 to be at least the current one minus 0.02. The placeholder
-`{ "schema": 0 }` counts as no current model.
+`{ "schema": 0 }` counts as no current model, and an older `backoff-v1` file (whole
+counts, no half-life) is re-scored as it is.
+`--half-life-days N` (on `train`, `evaluate` and `export`, default 28) sets how fast old
+labels stop counting; `--half-life-days 0` turns the decay off, for comparison.
 
 Exit codes: `0` ok, `2` not enough data (fewer than 14 operating days), `3` export
 refused (the model does not beat the baseline, is more than 0.02 top-1 below the current
@@ -59,8 +62,8 @@ code such as `NE`), the destination (simplified, e.g. `"Trenton -SEC &#9992"` be
 operating day is a weekday, Saturday or Sunday. The operating day runs from 03:00 to
 02:59, so a train at 00:30 on Sunday counts as Saturday night.
 
-**Training is counting.** For every labelled departure, we add one to its track in six
-tables, from most specific to most general:
+**Training is (weighted) counting.** For every labelled departure, we add its weight
+(below) to its track in six tables, from most specific to most general:
 
 | #   | Level                       | Example key               |
 | --- | --------------------------- | ------------------------- |
@@ -71,6 +74,26 @@ tables, from most specific to most general:
 | 5   | `line`                      | `ME`                      |
 | 6   | `global`                    | (empty string)            |
 
+**Recent labels count more.** NJ Transit changes timetables a few times a year, and the
+tracks a train uses can change with them. So a label does not count 1 forever. It counts
+
+```
+w = 0.5 ** (age_days / H)
+```
+
+where `H` is the half-life (28 days by default, `params.halfLifeDays` in `model.json`)
+and `age_days` is how many days the label's operating day lies before the **reference
+date**, the last operating day in the training data (`data.referenceDate`). A label from
+the reference day counts 1, one from 4 weeks earlier 0.5, from 8 weeks earlier 0.25. The
+counts in every table are these weights added up, so they are decimals; they are
+rounded to 4 decimals right after counting, and entries that round to 0 are dropped.
+Python then predicts from exactly those rounded numbers, the same ones the app reads.
+With `H = 28`, a train that used track 1 for 8 weeks and then switches to track 4 is
+predicted on track 4 after about 23 days (3 weeks is not quite enough: 0.52 against
+0.47); without the decay it would take 8 weeks. A smaller `H` reacts faster but forgets
+regular patterns sooner. Model id `backoff-v2` is this model; `backoff-v1` was the same
+with every weight 1.
+
 **Predicting blends the tables.** Start with the global table: every track gets its
 share of all departures, plus one so no track is ever impossible. Then go up the levels
 (5, 4, 3, 2, 1). At each level that has seen this key, mix what it saw with the estimate
@@ -80,8 +103,9 @@ so far:
 p_k(track) = (count at this level + α × p_previous(track)) / (total at this level + α)
 ```
 
-With α = 3, a level needs about 3 departures before its own counts outweigh the broader
-estimate. A train seen 20 times is mostly predicted from its own history; a brand-new
+With α = 3, a level needs about 3 (weighted) departures before its own counts outweigh the
+broader estimate. `total at this level` is added up in track order, so Python and
+TypeScript get the same float to the last bit. A train seen 20 times is mostly predicted from its own history; a brand-new
 train falls back to its line, hour and destination. A level that has never seen the key
 is skipped.
 
@@ -91,7 +115,11 @@ become 0.28 through floating-point error). The TypeScript app does exactly the s
 arithmetic, in the same order; `golden.json` proves it.
 
 **Evaluation.** We pretend it is a week ago: train on everything except the last 7
-operating days, then predict those 7 days. We report how often the top track was right
+operating days, then predict those 7 days. The reference date for the weights is the
+last _training_ day, never a test-week day, so nothing leaks from the test week. The
+same split is scored a second time with no decay, and the report shows both (top-1,
+top-3 and log loss side by side) so you can see whether the decay helps. The gate is
+applied to the decayed model, which is the one exported. We report how often the top track was right
 (top-1), how often the right track was in the top 3 (top-3), the mean log loss (how
 surprised the model was by the truth; lower is better), and calibration (when the model
 says 60 % or more, how often it is right). The baseline is "always guess the line's most
@@ -158,8 +186,11 @@ same ones (the shared fixtures check most of them).
     (compared with 1e-9 of slack, so exactly 0.02 worse passes). The current model is
     scored as committed, not refitted.
 12. **500 KB** means 500,000 bytes of the written `model.json`.
-13. **`model.json`** is tab-indented JSON. Counts are sorted by key, tracks inside in track
-    order, and only non-zero counts are stored. `metrics` come from the held-out week
+13. **`model.json`** is tab-indented JSON, still `schema: 1` (the app reads decimal counts
+    the same way as whole ones; `params.halfLifeDays` and `data.referenceDate` are extra
+    fields). Counts are sorted by key, tracks inside in track order, and only non-zero
+    counts are stored. Counts are rounded to 4 decimals and written as whole numbers when
+    they are whole. `metrics` come from the held-out week
     (before the refit), rounded to 4 decimals. `data.from` / `data.to` are operating days.
 14. **`golden.json`** is a JSON array. Labels are sorted by (departure time, train
     number), 50 are drawn with `random.Random(7).sample`, and the result is sorted the
@@ -181,3 +212,8 @@ same ones (the shared fixtures check most of them).
     (11-25 to 11-27), so the fixtures train on 25 of its 28 days. The 2027 dates follow
     the 2026 pattern; check them against NJT's advisories and edit the JSON (then run
     `fixtures`) when NJT announces its schedules.
+19. **Age** is counted in calendar days between operating days (not departure dates, so a
+    00:30 train on the reference night is age 0, not -1). Holidays left out of the data
+    still count toward a label's age. `data.referenceDate` is `data.to`.
+20. **Re-scoring the current model** uses its counts as committed, whatever its half-life
+    or model id; a `backoff-v1` file reads as half-life 0.

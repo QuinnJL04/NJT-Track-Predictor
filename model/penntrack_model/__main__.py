@@ -17,7 +17,7 @@ from penntrack_model.export import ExportRefused, export, load_current_model
 from penntrack_model.fixtures import write_fixtures
 from penntrack_model.holidays import split_holidays
 from penntrack_model.keys import LEVELS
-from penntrack_model.model import BackoffModel
+from penntrack_model.model import DEFAULT_HALF_LIFE_DAYS, BackoffModel
 from penntrack_model.synthetic import DEFAULT_DAYS, DEFAULT_SEED, generate_labels
 
 DEFAULT_REPORT_DIR = Path(__file__).resolve().parent.parent / "reports"  # model/reports
@@ -69,6 +69,27 @@ def add_current_model_option(parser: argparse.ArgumentParser) -> None:
     )
 
 
+def half_life(text: str) -> float:
+    """--half-life-days: 0 (no decay) or a positive number of days; whole numbers stay ints."""
+    try:
+        value = float(text)
+    except ValueError:
+        raise argparse.ArgumentTypeError(f"not a number: {text!r}") from None
+    if not value >= 0 or value == float("inf"):
+        raise argparse.ArgumentTypeError("must be 0 (no decay) or a positive number of days")
+    return int(value) if value == int(value) else value
+
+
+def add_half_life_option(parser: argparse.ArgumentParser) -> None:
+    """--half-life-days: how fast old labels stop counting."""
+    parser.add_argument(
+        "--half-life-days",
+        type=half_life,
+        default=DEFAULT_HALF_LIFE_DAYS,
+        help=f"a label counts 0.5 ** (age in days / this); 0 turns decay off (default: {DEFAULT_HALF_LIFE_DAYS})",
+    )
+
+
 def load_current(args: argparse.Namespace) -> BackoffModel | None:
     """The model to compare against, if --current-model was given and is trained."""
     if not args.current_model:
@@ -108,9 +129,13 @@ def run_train(args: argparse.Namespace) -> int:
     if not labels:
         print("No labels found.", file=sys.stderr)
         return EXIT_NOT_ENOUGH_DATA
-    model = BackoffModel.fit(examples(labels))
+    model = BackoffModel.fit(examples(labels), half_life_days=args.half_life_days)
     days = operating_days(labels)
     print(f"Labels: {len(labels)} over {len(days)} operating days ({days[0]} to {days[-1]})")
+    if args.half_life_days:
+        print(f"Half-life: {args.half_life_days} days, reference date {model.reference_date}")
+    else:
+        print("Half-life: none (every label counts 1)")
     print(f"Tracks: {', '.join(model.tracks)}")
     for level in LEVELS:
         print(f"  {level:<24} {len(model.counts[level])} keys")
@@ -120,13 +145,18 @@ def run_train(args: argparse.Namespace) -> int:
 def run_evaluate(args: argparse.Namespace) -> int:
     """Hold out the last 7 operating days, print metrics and write the report."""
     try:
-        evaluation = evaluate(load_labels(args), load_observations(args), load_current(args))
+        evaluation = evaluate(
+            load_labels(args), load_observations(args), load_current(args), half_life_days=args.half_life_days
+        )
     except NotEnoughData as error:
         print(f"Not enough data: {error}", file=sys.stderr)
         return EXIT_NOT_ENOUGH_DATA
     report = write_report(evaluation, args.report_dir, args.trained_at or now())
     m = evaluation.metrics
     print(f"top-1 {m.top1:.4f}  top-3 {m.top3:.4f}  log loss {m.log_loss:.4f}  baseline top-1 {m.baseline_top1:.4f}")
+    if evaluation.undecayed is not None:
+        u = evaluation.undecayed
+        print(f"no decay: top-1 {u.top1:.4f}  top-3 {u.top3:.4f}  log loss {u.log_loss:.4f}")
     if evaluation.current is not None:
         print(f"current model.json top-1 on the same week: {evaluation.current.top1:.4f}")
     failures = evaluation.gate_failures()
@@ -145,6 +175,7 @@ def run_export(args: argparse.Namespace) -> int:
             report_dir=args.report_dir,
             observations=load_observations(args),
             current_model=load_current(args),
+            half_life_days=args.half_life_days,
         )
     except NotEnoughData as error:
         print(f"Not enough data: {error}", file=sys.stderr)
@@ -186,6 +217,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     train = commands.add_parser("train", help="fit on all labels and print a summary (writes nothing)")
     add_input_options(train)
+    add_half_life_option(train)
     train.set_defaults(handler=run_train)
 
     evaluation = commands.add_parser(
@@ -194,6 +226,7 @@ def build_parser() -> argparse.ArgumentParser:
     add_input_options(evaluation)
     add_time_option(evaluation)
     add_current_model_option(evaluation)
+    add_half_life_option(evaluation)
     evaluation.add_argument(
         "--report-dir", type=Path, default=DEFAULT_REPORT_DIR, help="where to write <date>.md (default: model/reports)"
     )
@@ -205,6 +238,7 @@ def build_parser() -> argparse.ArgumentParser:
     add_input_options(export_parser)
     add_time_option(export_parser)
     add_current_model_option(export_parser)
+    add_half_life_option(export_parser)
     export_parser.add_argument("--out-dir", type=Path, required=True, help="where to write model.json and golden.json")
     export_parser.add_argument(
         "--report-dir", type=Path, default=DEFAULT_REPORT_DIR, help="where to write <date>.md (default: model/reports)"

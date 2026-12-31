@@ -128,7 +128,11 @@ model in `model/`:
 1. It needs **14 operating days** of labels (holidays excluded). With fewer, the run ends
    successfully and says so in the job summary.
 2. It trains on all but the last 7 operating days, tests on those 7, and re-scores the
-   committed `model.json` on the same week.
+   committed `model.json` on the same week. Training weights recent labels more: a label
+   counts half after 28 days, a quarter after 56, so old track habits fade after a
+   timetable change. The report also scores the same split without that decay, so you
+   can see whether it helps. The committed model is re-scored as it is, even a
+   `backoff-v1` file from before the decay.
 3. It exports only if the new model's top-1 accuracy beats the per-line baseline **and**
    is at least the current model's minus 0.02. It then refits on all data.
 4. It runs `npm test` (TypeScript/Python parity) and `pytest`, then opens a pull request
