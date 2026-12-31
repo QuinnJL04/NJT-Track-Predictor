@@ -17,15 +17,19 @@
 		"data:export": "node --env-file-if-exists=.env scripts/export-data.mjs"
 	},
 	"dependencies": {
+		"@modelcontextprotocol/server": "2.6.0",
 		"@neondatabase/serverless": "^1.2.0",
 		"@upstash/redis": "^1.40.0",
+		"mcp-handler": "2.6.0",
 		"next": "16.4.3",
 		"react": "19.3.0",
 		"react-dom": "19.3.0",
-		"server-only": "^0.0.1"
+		"server-only": "^0.0.1",
+		"zod": "4.6.7"
 	},
 	"devDependencies": {
 		"@electric-sql/pglite": "^0.5.13",
+		"@modelcontextprotocol/client": "2.6.0",
 		"@playwright/test": "^1.64.1",
 		"@types/node": "^22",
 		"@types/react": "^19",
