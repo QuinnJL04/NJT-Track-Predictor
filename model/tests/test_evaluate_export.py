@@ -119,18 +119,26 @@ def test_model_json_shape(exported):
     document = json.loads(exported.model_path.read_text(encoding="utf-8"))
     assert list(document) == ["schema", "model", "trainedAt", "data", "params", "tracks", "counts", "metrics"]
     assert document["schema"] == 1
-    assert document["model"] == "backoff-v1"
+    assert document["model"] == "backoff-v2"
     assert document["trainedAt"] == "2026-11-30T08:00:00Z"
-    assert document["data"] == {"from": "2026-11-02", "to": "2026-11-29", "labels": 2771, "operatingDays": 25}
-    assert document["params"] == {"alpha": 3}
+    assert document["data"] == {
+        "from": "2026-11-02",
+        "to": "2026-11-29",
+        "labels": 2771,
+        "operatingDays": 25,
+        "referenceDate": "2026-11-29",
+    }
+    assert document["params"] == {"alpha": 3, "halfLifeDays": 28}
     assert document["tracks"] == [str(n) for n in range(1, 15)]
     assert list(document["counts"]) == list(LEVELS)
     assert list(document["counts"]["global"]) == [""]
-    assert sum(document["counts"]["global"][""].values()) == 2771
+    # Weighted: 2771 labels, all at most 27 days old, count between 2771 * 0.5 ** (27/28) and 2771.
+    assert 2771 * 0.5 ** (27 / 28) < sum(document["counts"]["global"][""].values()) < 2771
     for table in document["counts"].values():
         for tracks in table.values():
             assert set(tracks) <= set(document["tracks"])
-            assert all(isinstance(count, int) and count > 0 for count in tracks.values())
+            assert list(tracks) == sorted(tracks, key=int)
+            assert all(isinstance(count, (int, float)) and count > 0 for count in tracks.values())
     assert set(document["metrics"]) == {"top1", "top3", "logLoss", "baselineTop1", "calibrated"}
 
 

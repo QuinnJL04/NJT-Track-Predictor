@@ -171,6 +171,13 @@ remove `✈` (U+2708) and U+FE0F, collapse whitespace, trim. `"Trenton -SEC &#99
 
 ### 4.4 Python model (PR D)
 
+> **Current behaviour (`backoff-v2`):** counts are now recency-weighted. Each label adds
+> `0.5 ** (age_days / params.halfLifeDays)` (default 28) instead of 1, relative to
+> `data.referenceDate`, the last operating day in the training data (in evaluation, the
+> last training day). Counts are stored and used rounded to 4 decimals; the prediction
+> steps below are unchanged, and `n_k` is added in `T` order. `schema` stays 1. See
+> [model/README.md](../../model/README.md).
+
 Layout (Python ≥ 3.10; runtime dependency `tzdata` only; `psycopg[binary]` as an optional
 `db` extra; `pytest` as dev):
 

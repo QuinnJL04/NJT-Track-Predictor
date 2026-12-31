@@ -15,7 +15,8 @@ from penntrack_model.data import write_labels_csv
 from penntrack_model.evaluate import Evaluation, Metrics, evaluate, examples, split_by_operating_day
 from penntrack_model.export import ExportRefused, export, load_current_model, to_json_text
 from penntrack_model.holidays import split_holidays
-from penntrack_model.model import BackoffModel
+from penntrack_model.keys import LEVELS
+from penntrack_model.model import BackoffModel, track_sort_key
 
 TRAINED_AT = datetime(2026, 11, 30, 8, 0, tzinfo=timezone.utc)
 PLACEHOLDER = '{ "schema": 0 }\n'
@@ -137,6 +138,43 @@ def test_unknown_schema_is_an_error(tmp_path):
     path.write_text(json.dumps({"schema": 2}), encoding="utf-8")
     with pytest.raises(ValueError):
         load_current_model(path)
+
+
+# --- A backoff-v1 model.json (before recency weighting) --------------------------------------------
+
+
+def v1_document(model: BackoffModel) -> dict:
+    """What a backoff-v1 export looked like: integer counts, no half-life, no reference date."""
+    return {
+        "schema": 1,
+        "model": "backoff-v1",
+        "trainedAt": "2026-11-23T08:00:00Z",
+        "data": {"from": "2026-11-02", "to": "2026-11-22", "labels": 1, "operatingDays": 1},
+        "params": {"alpha": 3},
+        "tracks": model.tracks,
+        "counts": {
+            level: {key: {t: model.counts[level][key][t] for t in sorted(tracks, key=track_sort_key)}
+                    for key, tracks in sorted(model.counts[level].items())}
+            for level in LEVELS
+        },
+        "metrics": {"top1": 0.8, "top3": 0.9, "logLoss": 1.0, "baselineTop1": 0.4, "calibrated": None},
+    }
+
+
+def test_a_backoff_v1_model_json_is_re_scored_as_committed(tmp_path, synthetic_labels):
+    labels, _ = split_holidays(synthetic_labels)
+    v1 = BackoffModel.fit(examples(labels), half_life_days=0)
+    path = tmp_path / "model.json"
+    path.write_text(to_json_text(v1_document(v1)), encoding="utf-8")
+    loaded = load_current_model(path)
+    assert loaded is not None
+    assert loaded.half_life_days == 0 and loaded.reference_date is None
+    assert loaded.counts == v1.counts
+    evaluation = evaluate(synthetic_labels, current_model=loaded)
+    assert evaluation.current is not None
+    assert evaluation.keeps_up_with_current
+    result = export(synthetic_labels, tmp_path / "out", TRAINED_AT, current_model=loaded)
+    assert json.loads(result.model_path.read_text(encoding="utf-8"))["model"] == "backoff-v2"
 
 
 # --- CLI ----------------------------------------------------------------------------------------

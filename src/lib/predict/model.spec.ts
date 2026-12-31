@@ -160,6 +160,75 @@ describe('predictWithModel', () => {
 	});
 });
 
+describe('recency-weighted counts (backoff-v2)', () => {
+	const all = Object.values(fixtureModel.counts).flatMap((table) =>
+		Object.values(table).flatMap((tracks) => Object.values(tracks))
+	);
+
+	it('the fixture is a decayed model with fractional counts, 4 decimals at most', () => {
+		expect(fixtureModel.model).toBe('backoff-v2');
+		expect(fixtureModel.params).toEqual({ alpha: 3, halfLifeDays: 28 });
+		expect(fixtureModel.data.referenceDate).toBe(fixtureModel.data.to);
+		expect(all.some((c) => !Number.isInteger(c))).toBe(true);
+		for (const c of all) {
+			expect(c).toBeGreaterThan(0);
+			expect(Math.round(c * 1e4) / 1e4).toBe(c);
+		}
+	});
+
+	it('blends fractional counts with the same formula', () => {
+		const model: TrackModel = {
+			...fixtureModel,
+			tracks: ['1', '2'],
+			counts: {
+				'train|daytype': {},
+				train: {},
+				'line|dest|hour|daytype': {},
+				'line|hourblock': {},
+				line: { ME: { '2': 1.5 } },
+				global: { '': { '1': 2.25, '2': 0.75 } }
+			}
+		};
+		// p6 = (2.25+1)/(3+2) = 0.65 and (0.75+1)/5 = 0.35;
+		// p5(1) = (0 + 3·0.65)/(1.5+3) = 0.4333…, p5(2) = (1.5 + 3·0.35)/4.5 = 0.5666…
+		expect(predictWithModel(model, departure())).toEqual([
+			{ track: '2', p: 0.56 },
+			{ track: '1', p: 0.43 }
+		]);
+	});
+
+	it('still reads a backoff-v1 file: whole counts, no half-life, no reference date', () => {
+		const v1 = {
+			schema: 1,
+			model: 'backoff-v1',
+			trainedAt: '2026-12-20T03:00:00Z',
+			data: { from: '2026-12-06', to: '2026-12-19', labels: 4, operatingDays: 2 },
+			params: { alpha: 3 },
+			tracks: ['1', '2'],
+			counts: {
+				'train|daytype': {},
+				train: {},
+				'line|dest|hour|daytype': {},
+				'line|hourblock': {},
+				line: { ME: { '2': 2 } },
+				global: { '': { '1': 3, '2': 1 } }
+			},
+			metrics: { top1: 0.6, top3: 0.9, logLoss: 1.2, baselineTop1: 0.4, calibrated: null }
+		} as const;
+		const file = JSON.parse(JSON.stringify(v1)) as ModelFile;
+		expect(isTrained(file)).toBe(true);
+		expect(modelName(file)).toBe('backoff-v1@2026-12-20T03:00:00Z');
+		const d = departure();
+		expect(predictTrackWith(file, d)).toEqual({
+			kind: 'predicted',
+			tracks: [
+				{ track: '2', p: 0.6 },
+				{ track: '1', p: 0.4 }
+			]
+		});
+	});
+});
+
 describe('predictTrackWith', () => {
 	it('falls back to the stub for the placeholder', () => {
 		for (const trainNumber of ['3843', '6933', '7861']) {
@@ -184,7 +253,7 @@ describe('predictTrackWith', () => {
 
 describe('modelName', () => {
 	it('is "<model>@<trainedAt>" for a trained model and "stub" otherwise', () => {
-		expect(modelName(fixtureModel)).toBe('backoff-v1@2026-11-30T08:00:00Z');
+		expect(modelName(fixtureModel)).toBe('backoff-v2@2026-11-30T08:00:00Z');
 		expect(modelName({ schema: 0 })).toBe('stub');
 	});
 });
