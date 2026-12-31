@@ -1,6 +1,7 @@
 """Evaluation: hold out the last week, measure, compare with a baseline (spec §4.4).
 
-1. Group labels by operating day. Refuse to evaluate with fewer than 14 days.
+1. Drop labels on holidays and modified-service days (holidays.json). Group the rest by
+   operating day. Refuse to evaluate with fewer than 14 days.
 2. Train on every day except the last 7; test on the last 7.
 3. Measure top-1, top-3, mean log loss and calibration on the test week.
 4. Compare with a simple baseline: always guess the line's most common track.
@@ -18,6 +19,7 @@ from pathlib import Path
 
 from penntrack_model import time as nytime
 from penntrack_model.data import Label, Observation
+from penntrack_model.holidays import HOLIDAYS, Holiday, split_holidays
 from penntrack_model.keys import Features
 from penntrack_model.model import ALPHA, BackoffModel, track_sort_key
 
@@ -222,12 +224,15 @@ def evaluate(
     labels: list[Label],
     observations: list[Observation] | None = None,
     current_model: BackoffModel | None = None,
+    holidays: dict[date, Holiday] = HOLIDAYS,
 ) -> Evaluation:
     """Split, train on the earlier days, and measure on the last week.
 
-    With `current_model` (the trained model.json the app uses now), that model is scored
-    on the same test week too. It is used as it is, not refitted.
+    Labels on holiday operating days are dropped first, so they count toward neither the
+    14 days nor the test week. With `current_model` (the trained model.json the app uses
+    now), that model is scored on the same test week too. It is used as it is, not refitted.
     """
+    labels, excluded = split_holidays(labels, holidays)
     train_labels, test_labels, train_days, test_days = split_by_operating_day(labels)
     train = examples(train_labels)
     test = examples(test_labels)
@@ -242,6 +247,13 @@ def evaluate(
         evaluation.stub = compare_stub(test_labels, observations)
     if current_model is not None:
         evaluation.current = measure(current_model, train, test)
+    if excluded:
+        days = sorted({label.features().operating_day for label in excluded})
+        evaluation.notes.append(
+            f"Left out {len(excluded)} labels on {len(days)} holiday operating days: "
+            + ", ".join(f"{day} ({holidays[day].name})" for day in days)
+            + "."
+        )
     unseen = sorted({track for _, track in test if track not in model.tracks}, key=track_sort_key)
     if unseen:
         evaluation.notes.append(f"Test-week tracks never seen in training: {', '.join(unseen)}.")

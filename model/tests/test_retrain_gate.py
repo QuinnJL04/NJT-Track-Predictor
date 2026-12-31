@@ -13,6 +13,7 @@ from penntrack_model.__main__ import EXIT_EXPORT_REFUSED, main
 from penntrack_model.data import write_labels_csv
 from penntrack_model.evaluate import Evaluation, Metrics, evaluate, examples, split_by_operating_day
 from penntrack_model.export import ExportRefused, export, load_current_model, to_json_text
+from penntrack_model.holidays import split_holidays
 from penntrack_model.model import BackoffModel
 
 TRAINED_AT = datetime(2026, 11, 30, 8, 0, tzinfo=timezone.utc)
@@ -82,7 +83,8 @@ def test_gate_failures_name_every_reason():
 
 
 def test_current_model_is_scored_on_the_same_test_week(synthetic_labels):
-    train, _, _, _ = split_by_operating_day(synthetic_labels)
+    regular, _ = split_holidays(synthetic_labels)
+    train, _, _, _ = split_by_operating_day(regular)
     same_as_new = BackoffModel.fit(examples(train))
     evaluation = evaluate(synthetic_labels, current_model=same_as_new)
     assert evaluation.current is not None

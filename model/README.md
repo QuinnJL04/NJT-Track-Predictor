@@ -109,17 +109,18 @@ these steps and opens a pull request; `docs/runbook.md` step 6 has its setup.
 
 ## Files
 
-| File                           | Purpose                                                         |
-| ------------------------------ | --------------------------------------------------------------- |
-| `penntrack_model/time.py`      | New York dates: departure date, operating day, hour, daytype    |
-| `penntrack_model/keys.py`      | Line codes, destination keys, features, level keys              |
-| `penntrack_model/data.py`      | Read `labels.csv` / `observations.csv` or Postgres              |
-| `penntrack_model/model.py`     | `BackoffModel`: counting and the prediction steps               |
-| `penntrack_model/evaluate.py`  | Split, metrics, baseline, report                                |
-| `penntrack_model/export.py`    | The gate, refit, `model.json` and `golden.json`                 |
-| `penntrack_model/synthetic.py` | Deterministic synthetic labels                                  |
-| `penntrack_model/fixtures.py`  | The shared TypeScript fixtures, including the `keys.json` cases |
-| `tests/`                       | pytest suite                                                    |
+| File                            | Purpose                                                                   |
+| ------------------------------- | ------------------------------------------------------------------------- |
+| `penntrack_model/time.py`       | New York dates: departure date, operating day, hour, daytype              |
+| `penntrack_model/keys.py`       | Line codes, destination keys, features, level keys                        |
+| `penntrack_model/data.py`       | Read `labels.csv` / `observations.csv` or Postgres                        |
+| `penntrack_model/model.py`      | `BackoffModel`: counting and the prediction steps                         |
+| `penntrack_model/evaluate.py`   | Split, metrics, baseline, report                                          |
+| `penntrack_model/export.py`     | The gate, refit, `model.json` and `golden.json`                           |
+| `penntrack_model/synthetic.py`  | Deterministic synthetic labels                                            |
+| `penntrack_model/fixtures.py`   | The shared TypeScript fixtures, including the `keys.json` cases           |
+| `penntrack_model/holidays.json` | NJT holidays and modified-service days, shared with `src/lib/holidays.ts` |
+| `tests/`                        | pytest suite                                                              |
 
 ## Decisions
 
@@ -171,3 +172,12 @@ same ones (the shared fixtures check most of them).
     test-week labels (`train_number`, `departure_date`) and scores the first track of
     `first_prediction`.
 17. `train` writes no files, so an unevaluated model can never be exported by accident.
+18. **Holidays.** Labels whose operating day is in `penntrack_model/holidays.json` (NJT
+    holidays and early-getaway days, 2026–2027) are left out before the split, so they
+    count toward neither the 14 days nor the test week, and out of the refit. The report
+    lists them under Notes. Holidays follow the operating day: 01:30 on New Year's Day is
+    New Year's Eve's. `src/lib/holidays.ts` reads the same file, and `keys.json` carries a
+    `holiday` flag per case so both sides agree. The synthetic month includes Thanksgiving
+    (11-25 to 11-27), so the fixtures train on 25 of its 28 days. The 2027 dates follow
+    the 2026 pattern; check them against NJT's advisories and edit the JSON (then run
+    `fixtures`) when NJT announces its schedules.

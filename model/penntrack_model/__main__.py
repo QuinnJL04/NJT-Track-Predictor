@@ -15,6 +15,7 @@ from penntrack_model import time as nytime
 from penntrack_model.evaluate import NotEnoughData, evaluate, examples, operating_days, write_report
 from penntrack_model.export import ExportRefused, export, load_current_model
 from penntrack_model.fixtures import write_fixtures
+from penntrack_model.holidays import split_holidays
 from penntrack_model.keys import LEVELS
 from penntrack_model.model import BackoffModel
 from penntrack_model.synthetic import DEFAULT_DAYS, DEFAULT_SEED, generate_labels
@@ -100,8 +101,10 @@ def now() -> datetime:
 
 
 def run_train(args: argparse.Namespace) -> int:
-    """Fit on all labels and print a summary. Writes nothing; use `export` for that."""
-    labels = load_labels(args)
+    """Fit on all non-holiday labels and print a summary. Writes nothing; use `export` for that."""
+    labels, excluded = split_holidays(load_labels(args))
+    if excluded:
+        print(f"Left out {len(excluded)} labels on holiday operating days (holidays.json)")
     if not labels:
         print("No labels found.", file=sys.stderr)
         return EXIT_NOT_ENOUGH_DATA
