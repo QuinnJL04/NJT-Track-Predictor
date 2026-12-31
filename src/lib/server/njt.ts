@@ -21,8 +21,6 @@ type Options = {
 	production?: boolean;
 };
 
-export type NjtClient = ReturnType<typeof njtClient>;
-
 export function njtClient(
 	store: KvStore,
 	{

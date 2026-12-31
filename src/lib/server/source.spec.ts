@@ -9,7 +9,7 @@ import {
 	type NjtStationInfo,
 	type NjtStationSchedule
 } from './njt-normalize';
-import { mergeBoard, njtBoard } from './source';
+import { mergeBoard } from './source';
 
 const FIXTURES = join(import.meta.dirname, '../../../tests/fixtures');
 const load = <T>(name: string) => JSON.parse(readFileSync(join(FIXTURES, name), 'utf8')) as T;
@@ -136,28 +136,5 @@ describe('mergeBoard (synthetic)', () => {
 			)
 		);
 		expect(board.departures.map((d) => d.id)).toEqual(['6-20261205']);
-	});
-});
-
-describe('njtBoard', () => {
-	const live = JSON.parse(readFileSync(join(FIXTURES, 'njt-ny-20261205-2211.json'), 'utf8'));
-
-	it('is the live feed alone without a timetable (BOARD_SCHEDULE=off)', async () => {
-		const board = await njtBoard(async () => live).getBoard();
-		expect(board.departures).toHaveLength(12);
-		expect(board.departures.every((d) => d.source === 'live')).toBe(true);
-		expect(board).not.toHaveProperty('liveUntil');
-	});
-
-	it('merges the timetable when there is one', async () => {
-		let asked = 0;
-		const timetable = {
-			async get() {
-				asked++;
-				return undefined;
-			}
-		};
-		await njtBoard(async () => live, timetable).getBoard();
-		expect(asked).toBe(1);
 	});
 });

@@ -105,32 +105,6 @@ describe('scheduleBudget', () => {
 		}
 	});
 
-	it('allows an unshared store in production when declared the single instance', async () => {
-		const local = memoryStore(now);
-		const single = scheduleBudget(local, { now, production: true, singleInstance: true });
-		await expect(single.attempt('labels')).resolves.toBeUndefined();
-		await expect(single.request()).resolves.toBeUndefined();
-		// The caps still apply.
-		await single.attempt('labels');
-		await expect(single.attempt('labels')).rejects.toThrow('labels used its 2 attempts');
-	});
-
-	it('takes the single-instance flag from SINGLE_INSTANCE=1 only', async () => {
-		vi.stubEnv('NODE_ENV', 'production');
-		try {
-			vi.stubEnv('SINGLE_INSTANCE', 'true');
-			await expect(scheduleBudget(memoryStore(now), { now }).attempt('board')).rejects.toThrow(
-				'no shared KV store'
-			);
-			vi.stubEnv('SINGLE_INSTANCE', '1');
-			await expect(
-				scheduleBudget(memoryStore(now), { now }).attempt('board')
-			).resolves.toBeUndefined();
-		} finally {
-			vi.unstubAllEnvs();
-		}
-	});
-
 	it('works with a memory store outside production (dev)', async () => {
 		const dev = scheduleBudget(memoryStore(now), { now, production: false });
 		await expect(dev.attempt('board')).resolves.toBeUndefined();

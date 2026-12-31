@@ -76,7 +76,8 @@ describe('normalize (synthetic fixture)', () => {
 	});
 });
 
-// getTrainSchedule as captured at 17:11 ET on Saturday 2026-12-05 (spec §2).
+// getTrainSchedule as captured at 17:11 ET on Saturday 2026-12-05
+// (docs/archive/real-data-and-model.md §2).
 describe('normalize (real fixture, 2026-12-05 17:11 ET)', () => {
 	const raw = load('njt-ny-20261205-2211.json');
 	const fetchedAt = Date.parse('2026-12-05T22:11:00Z');

@@ -1,4 +1,4 @@
-// The OAuth acceptance run (spec mcp-oauth-site.md §4.6) against a running server, the way
+// The OAuth acceptance run (docs/archive/mcp-oauth-site.md §4.6) against a running server, the way
 // a real MCP client does it, with a headless browser playing the user. Start the server with
 // sign-in configured and the dev login on, e.g.:
 //

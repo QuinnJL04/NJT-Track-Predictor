@@ -1,6 +1,6 @@
 import type { KvStore } from './kv';
 
-// Fixed-window limits on the shared key-value store (spec mcp-oauth-site.md §5). Counts are
+// Fixed-window limits on the shared key-value store (docs/archive/mcp-oauth-site.md §5). Counts are
 // keyed by a subject string, so the caller decides who is being limited: "ip:<address>"
 // before sign-in exists, "user:<id>" once OAuth does. With no Redis configured the store is
 // this instance's memory, which limits per instance: weaker, but still a limit.

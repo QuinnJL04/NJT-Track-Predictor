@@ -1,5 +1,5 @@
 // What a real MCP client does to reach Penn Track's MCP server, against a running server
-// started with AUTH_DEV_LOGIN=1 (spec mcp-oauth-site.md §4.6). The HTTP steps use fetch;
+// started with AUTH_DEV_LOGIN=1 (docs/archive/mcp-oauth-site.md §4.6). The HTTP steps use fetch;
 // a Playwright page plays the user (dev sign-in, consent, revoke on /account).
 // Used by scripts/mcp-oauth-e2e.mjs and e2e/mcp-oauth.test.ts.
 import { createHash, randomBytes } from 'node:crypto';
