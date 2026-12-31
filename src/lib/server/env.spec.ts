@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { devOnlyFlag } from './env';
 
 // AUTH_DEV_LOGIN signs in without GitHub. It must never work in production (spec
-// mcp-oauth-site.md §4.5, §10): any value there stops the server from starting.
+// docs/archive/mcp-oauth-site.md §4.5, §10): any value there stops the server from starting.
 
 describe('devOnlyFlag (AUTH_DEV_LOGIN)', () => {
 	afterEach(() => {

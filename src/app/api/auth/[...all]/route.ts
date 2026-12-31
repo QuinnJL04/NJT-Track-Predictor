@@ -3,7 +3,7 @@ import { authLimits } from '@/lib/auth/limits';
 import { getStore } from '@/lib/server/source';
 
 // Better Auth: GitHub (and dev) sign-in, and the OAuth 2.1 endpoints MCP clients use
-// (/api/auth/oauth2/register, authorize, token, revoke, ...). Spec mcp-oauth-site.md §4.
+// (/api/auth/oauth2/register, authorize, token, revoke, ...). docs/archive/mcp-oauth-site.md §4.
 
 const limited = authLimits(getStore());
 

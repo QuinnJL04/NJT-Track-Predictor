@@ -6,9 +6,9 @@ import { lineCodeFor } from '@/lib/lines';
 import { nyIsoLocal } from '@/lib/time';
 
 // The MCP tools as pure functions of (board, input, now): no Next.js, no I/O, so they are
-// tested directly against real and mock boards (spec mcp-oauth-site.md §3.2, §3.3).
-// NJT's terms (README, "Data agreement obligations"): line, destination, train number and
-// posted tracks pass through exactly as the board holds them; every result carries
+// tested directly against real and mock boards (docs/archive/mcp-oauth-site.md §3.2, §3.3).
+// NJT's terms (docs/data-flow.md, "Data agreement obligations"): line, destination, train number
+// and posted tracks pass through exactly as the board holds them; every result carries
 // fetchedAt, the disclaimer and, past one minute, the "may not be real time" notice;
 // predicted tracks are marked as estimates.
 

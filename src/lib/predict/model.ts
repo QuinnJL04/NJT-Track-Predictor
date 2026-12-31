@@ -5,9 +5,9 @@ import { dayType, departureDate, nyHour, operatingDay } from '@/lib/time';
 import { predictTrack as stubPredictTrack } from './stub';
 import committedModel from './model.json';
 
-// The trained track model (spec §4.4, §4.5). The Python package in model/ learns it and
-// writes model.json; this file does the prediction steps exactly as Python does, in the
-// same arithmetic order, so both give the same numbers (golden.json checks it).
+// The trained track model (docs/archive/real-data-and-model.md §4.4, §4.5). The Python package in
+// model/ learns it and writes model.json; this file does the prediction steps exactly as Python
+// does, in the same arithmetic order, so both give the same numbers (golden.json checks it).
 //
 // model.json is committed as the placeholder { "schema": 0 } until the first retrain, and
 // predictTrack() falls back to the stub while it is. `server-only` keeps the file (which
@@ -45,7 +45,7 @@ export type TrackProbability = { track: string; p: number };
 /** The departure fields the model reads. */
 export type ModelInput = Pick<Departure, 'trainNumber' | 'line' | 'destination' | 'departsAt'>;
 
-/** Everything the model looks at for one departure (spec §4.4, "Features"). */
+/** Everything the model looks at for one departure (docs/archive/real-data-and-model.md §4.4). */
 export type Features = {
 	train: string;
 	line: string; // line code, §3.2
@@ -107,7 +107,8 @@ const total = (counts: Record<string, number>) =>
 	Object.values(counts).reduce((sum, c) => sum + c, 0);
 
 /**
- * p1(t) for every track, in the order of `model.tracks` (spec §4.4 steps 1–3).
+ * p1(t) for every track, in the order of `model.tracks` (docs/archive/real-data-and-model.md §4.4
+ * steps 1–3).
  *
  * Step 2, the global level with add-one smoothing: p6(t) = (c6(t) + 1) / (n6 + |T|).
  * Step 3, for levels 5 down to 1 that have seen their key (n_k > 0):
@@ -134,9 +135,9 @@ export function probabilities(model: TrackModel, f: Features): number[] {
 }
 
 /**
- * The top 3 tracks for a departure (spec §4.4 steps 4–5): sorted by the unrounded p,
- * ties by track order, then p floored to 2 decimals. The model is passed in so tests can
- * use any model file.
+ * The top 3 tracks for a departure (docs/archive/real-data-and-model.md §4.4 steps 4–5): sorted by
+ * the unrounded p, ties by track order, then p floored to 2 decimals. The model is passed in so
+ * tests can use any model file.
  */
 export function predictWithModel(model: TrackModel, d: ModelInput): TrackProbability[] {
 	const p = probabilities(model, featuresFor(d));

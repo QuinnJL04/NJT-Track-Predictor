@@ -1,4 +1,5 @@
-"""The retrain gate (spec §4.6): re-score the app's current model.json on the new test week."""
+"""The retrain gate (docs/archive/real-data-and-model.md §4.6): re-score the app's current
+model.json on the new test week."""
 
 from __future__ import annotations
 

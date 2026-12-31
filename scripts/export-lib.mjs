@@ -1,6 +1,6 @@
-// The CSV contract for model work (spec §4.3), kept apart from export-data.mjs so it can
-// be tested against an in-memory Postgres. Header row, UTF-8, comma-separated, RFC 4180
-// quoting, timestamps ISO 8601 UTC with "Z".
+// The CSV contract for model work (docs/archive/real-data-and-model.md §4.3), kept apart from
+// export-data.mjs so it can be tested against an in-memory Postgres. Header row, UTF-8,
+// comma-separated, RFC 4180 quoting, timestamps ISO 8601 UTC with "Z".
 
 export const LABEL_COLUMNS = [
 	'train_number',

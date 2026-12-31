@@ -1,4 +1,5 @@
-"""Evaluation: hold out the last week, measure, compare with a baseline (spec §4.4).
+"""Evaluation: hold out the last week, measure, compare with a baseline
+(docs/archive/real-data-and-model.md §4.4).
 
 1. Drop labels on holidays and modified-service days (holidays.json). Group the rest by
    operating day. Refuse to evaluate with fewer than 14 days.
@@ -6,7 +7,8 @@
 3. Measure top-1, top-3, mean log loss and calibration on the test week.
 4. Compare with a simple baseline: always guess the line's most common track.
 5. Optionally re-score the model currently in the app on the same test week, so a
-   retrain never replaces it with something clearly worse (spec §4.6).
+   retrain never replaces it with something clearly worse (docs/archive/real-data-and-model.md
+   §4.6).
 """
 
 from __future__ import annotations

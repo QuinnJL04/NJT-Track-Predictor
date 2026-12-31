@@ -1,3 +1,5 @@
+> Historical design spec; current docs are in [docs/](../).
+
 # Spec: real data, training pipeline and track model
 
 Status: revised after review (rev 2) · Owner: QuinnJL04 · 2026-12-05

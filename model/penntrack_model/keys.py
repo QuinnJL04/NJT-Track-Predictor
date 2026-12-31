@@ -1,4 +1,5 @@
-"""Turning a departure into model features and lookup keys (spec §3.2, §3.3, §4.4).
+"""Turning a departure into model features and lookup keys (docs/archive/real-data-and-model.md
+§3.2, §3.3, §4.4).
 
 The TypeScript app (src/lib/predict/model.ts) implements the same functions. The
 shared test vectors in tests/fixtures/model/keys.json keep the two in step.

@@ -1,6 +1,7 @@
 // NJ Transit holidays and modified-service days, shared with the Python model
 // (model/penntrack_model/holidays.json is the one list). Dates are operating days
-// (spec §3.1). The model leaves these days out of training and evaluation.
+// (docs/archive/real-data-and-model.md §3.1). The model leaves these days out of training and
+// evaluation.
 import list from '../../model/penntrack_model/holidays.json';
 
 export type HolidayKind = 'holiday' | 'modified';

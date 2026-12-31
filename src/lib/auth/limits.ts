@@ -8,8 +8,8 @@ import {
 } from '@/lib/server/rate-limit';
 import { AUTH_BASE_PATH } from './config';
 
-// Per-IP limits on the auth endpoints a bot would hammer (spec mcp-oauth-site.md §5): client
-// registration (10 an hour) and sign-in attempts (20 an hour). Over the limit: 429 with
+// Per-IP limits on the auth endpoints a bot would hammer (docs/archive/mcp-oauth-site.md §5):
+// client registration (10 an hour) and sign-in attempts (20 an hour). Over the limit: 429 with
 // Retry-After, before Better Auth sees the request.
 
 export function authLimits(store: KvStore, now?: () => number) {

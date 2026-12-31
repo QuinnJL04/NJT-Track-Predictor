@@ -2,7 +2,7 @@ import type { KvStore } from '@/lib/server/kv';
 import type { Allowlist } from './allowlist';
 import type { Auth } from './config';
 
-// What a user has granted MCP clients, and taking it back (spec mcp-oauth-site.md §4.4).
+// What a user has granted MCP clients, and taking it back (docs/archive/mcp-oauth-site.md §4.4).
 //
 // Access tokens are JWTs checked against the signing keys, so on their own they stay valid
 // for their hour even after a revoke. The MCP gate therefore also asks `isActive` on every

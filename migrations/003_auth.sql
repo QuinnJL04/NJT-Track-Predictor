@@ -1,4 +1,4 @@
--- Sign-in and OAuth for the MCP server (spec mcp-oauth-site.md §4.5): Better Auth's core
+-- Sign-in and OAuth for the MCP server (docs/archive/mcp-oauth-site.md §4.5): Better Auth's core
 -- tables (user, session, account, verification), the JWT plugin's signing keys (jwks) and
 -- the MCP / OAuth Provider plugin's clients, resources, tokens and consents.
 --

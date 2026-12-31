@@ -8,7 +8,7 @@ import {
 	testIp
 } from '../scripts/mcp-oauth-flow.mjs';
 
-// OAuth acceptance (spec mcp-oauth-site.md §4.6) against the running server: the same flow
+// OAuth acceptance (docs/archive/mcp-oauth-site.md §4.6) against the running server: the same flow
 // as `npm run mcp:oauth-e2e`, with Playwright's browser playing the user.
 
 test.describe('MCP OAuth', () => {

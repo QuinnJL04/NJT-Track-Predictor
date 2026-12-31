@@ -1,4 +1,5 @@
-"""Reading training data: labels.csv (spec §4.3) or Postgres, plus observations.
+"""Reading training data: labels.csv (docs/archive/real-data-and-model.md §4.3) or Postgres, plus
+observations.
 
 A *label* is one departure with the track it actually left from. The model trains on
 labels only. Observations (what the old stub predicted) are read just to compare

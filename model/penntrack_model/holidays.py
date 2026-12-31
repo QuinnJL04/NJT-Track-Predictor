@@ -1,9 +1,9 @@
 """NJ Transit holidays and modified-service days (shared with src/lib/holidays.ts).
 
 The list lives in holidays.json next to this file. Each date is an *operating day*
-(spec §3.1), so the 00:00-02:59 trains after a holiday count as the holiday too. Labels
-on these days are left out of training and evaluation: their tracks follow a different
-timetable, and one odd day in a 7-day test week would distort the metrics.
+(docs/archive/real-data-and-model.md §3.1), so the 00:00-02:59 trains after a holiday count as the
+holiday too. Labels on these days are left out of training and evaluation: their tracks follow a
+different timetable, and one odd day in a 7-day test week would distort the metrics.
 """
 
 from __future__ import annotations

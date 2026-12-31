@@ -1,4 +1,4 @@
-// What NJT's data agreement asks us to tell everyone who sees the data (README, "Data
+// What NJT's data agreement asks us to tell everyone who sees the data (docs/data-flow.md, "Data
 // agreement obligations"). The site footer and every MCP tool result use these, so the
 // wording lives in one place.
 

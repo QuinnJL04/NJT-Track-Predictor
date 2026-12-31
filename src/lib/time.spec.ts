@@ -28,7 +28,7 @@ describe('departureDate', () => {
 	});
 
 	it('gives the 12:05 AM train after midnight the next date, as in its id', () => {
-		// 7201 runs at 12:05 AM on both Dec 5 and Dec 6 (spec §2).
+		// 7201 runs at 12:05 AM on both Dec 5 and Dec 6 (docs/archive/real-data-and-model.md §2).
 		expect(departureDateCompact('2026-12-05T05:05:00Z')).toBe('20261205');
 		expect(departureDateCompact('2026-12-06T05:05:00Z')).toBe('20261206');
 	});

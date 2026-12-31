@@ -8,7 +8,7 @@ let db: Db | undefined;
 const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]', '::1']);
 
 /**
- * True for a Postgres on this machine (the local collector), which Neon's HTTP driver
+ * True for a Postgres on this machine (local development), which Neon's HTTP driver
  * can't reach. Everything else, Neon included, keeps the HTTP driver.
  */
 export function isLocalDatabase(url: string): boolean {

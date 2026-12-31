@@ -1,3 +1,5 @@
+> Historical design spec; current docs are in [docs/](../).
+
 # Spec: MCP server, OAuth and the site redesign
 
 Status: draft (rev 2: matches M1 and M2 as built) · Owner: QuinnJL04 · 2026-12-31 · Builds on `real-data-and-model.md`

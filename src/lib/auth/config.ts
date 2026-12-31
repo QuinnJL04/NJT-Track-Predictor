@@ -5,8 +5,8 @@ import { jwt } from 'better-auth/plugins';
 import { mcp } from '@better-auth/mcp';
 import { allowlist, DEV_USER, type Allowlist } from './allowlist';
 
-// The OAuth 2.1 authorization server in front of /api/mcp (spec mcp-oauth-site.md §4), built
-// with Better Auth's MCP plugin (@better-auth/mcp, the OAuth Provider configured for MCP).
+// The OAuth 2.1 authorization server in front of /api/mcp (docs/archive/mcp-oauth-site.md §4),
+// built with Better Auth's MCP plugin (@better-auth/mcp, the OAuth Provider configured for MCP).
 // No Next.js imports: the app builds it from env in server.ts, tests build it on PGlite.
 
 export const AUTH_BASE_PATH = '/api/auth';
@@ -64,9 +64,9 @@ function devSignIn(): BetterAuthPlugin {
 
 /**
  * Every authorization includes offline_access, so every MCP client gets a refresh token
- * (spec §4.2: 1 h access, 30-day rotating refresh). Better Auth only issues one for that
- * scope, and MCP clients add it only when they think to (SEP-2207), so a client asking for
- * just mcp:read would otherwise have to send the user back through sign-in every hour.
+ * (docs/archive/mcp-oauth-site.md §4.2: 1 h access, 30-day rotating refresh). Better Auth only
+ * issues one for that scope, and MCP clients add it only when they think to (SEP-2207), so a client
+ * asking for just mcp:read would otherwise have to send the user back through sign-in every hour.
  * Registered clients always hold the scope: registration grants the configured set.
  */
 function alwaysOfflineAccess(): BetterAuthPlugin {

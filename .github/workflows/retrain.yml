@@ -1,5 +1,6 @@
 # Retrains the track model every week and opens a pull request with the new
-# src/lib/predict/model.json, golden.json and evaluation report (spec §4.6).
+# src/lib/predict/model.json, golden.json and evaluation report (docs/archive/real-data-and-model.md
+# §4.6).
 #
 # 1. Export track_labels and track_observations to CSV with a read-only database role.
 # 2. Train, evaluate on the last 7 operating days, and re-score the current model.json on
@@ -12,7 +13,7 @@
 # Too little data (CLI exit 2) or a refused export (exit 3) ends the run successfully,
 # with the reason in the job summary.
 #
-# Setup: repo secret DATABASE_URL_READONLY (docs/runbook.md, step 2) and Settings →
+# Setup: repo secret DATABASE_URL_READONLY (docs/operations.md, "Read-only role") and Settings →
 # Actions → General → "Allow GitHub Actions to create and approve pull requests".
 name: Retrain model
 
@@ -60,7 +61,7 @@ jobs:
           if [ -z "$DATABASE_URL" ]; then
             {
               echo '### Retrain skipped'
-              echo 'The `DATABASE_URL_READONLY` secret is not set (see docs/runbook.md, step 2).'
+              echo 'The `DATABASE_URL_READONLY` secret is not set (see docs/operations.md, "Read-only role").'
             } >> "$GITHUB_STEP_SUMMARY"
             echo 'status=skipped' >> "$GITHUB_OUTPUT"
             exit 0

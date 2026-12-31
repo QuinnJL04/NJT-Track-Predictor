@@ -1,8 +1,8 @@
-// Every New York time conversion goes through here (spec §3.1). The Python model has its
-// twin in penntrack_model/time.py; keep the two in step.
+// Every New York time conversion goes through here (docs/archive/real-data-and-model.md §3.1). The
+// Python model has its twin in penntrack_model/time.py; keep the two in step.
 
 const ZONE = 'America/New_York';
-/** The operating day is the New York date three hours earlier (spec §3.1). */
+/** The operating day is the New York date three hours earlier (archived spec §3.1). */
 const OPERATING_DAY_OFFSET_MS = 3 * 60 * 60 * 1000;
 
 const parts = new Intl.DateTimeFormat('en-US', {

@@ -14,9 +14,8 @@
 		"test": "vitest run",
 		"test:e2e": "playwright test",
 		"njt:capture": "node --env-file=.env scripts/capture-njt-fixture.mjs",
-		"collector:status": "node scripts/collector-status.mjs",
 		"data:export": "node --env-file-if-exists=.env scripts/export-data.mjs",
-		"mcp:smoke": "node scripts/mcp-smoke.mjs",
+		"data:status": "node --env-file-if-exists=.env scripts/data-status.mjs",
 		"mcp:oauth-e2e": "node scripts/mcp-oauth-e2e.mjs"
 	},
 	"dependencies": {

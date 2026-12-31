@@ -13,7 +13,7 @@ export type SchedulePurpose = 'board' | 'labels';
 
 /** Attempts allowed per purpose and operating day. */
 export const PURPOSE_CAPS: Record<SchedulePurpose, number> = { board: 2, labels: 2 };
-/** getStationSchedule requests allowed per operating day, token retries included. */
+/** getStationSchedule requests allowed per New York calendar date, token retries included. */
 export const ABSOLUTE_CAP = 4;
 
 export const SCHEDULE_TTL_MS = 30 * HOUR_MS;
@@ -33,20 +33,18 @@ type Clock = { now?: () => number };
  * Guards getStationSchedule. `attempt(purpose)` runs once per call and enforces the
  * purpose's share; `request()` runs before every HTTP request and enforces the absolute
  * cap. Refused calls are counted too. With an in-memory store in production the counts
- * would be per instance, so every call is refused there, unless the operator declares the
- * server the only instance with `SINGLE_INSTANCE=1` (the local collector, spec §4.2).
+ * would be per instance, so every call is refused there.
  */
 export function scheduleBudget(
 	store: KvStore,
 	{
 		now = Date.now,
-		production = process.env.NODE_ENV === 'production',
-		singleInstance = process.env.SINGLE_INSTANCE === '1'
-	}: Clock & { production?: boolean; singleInstance?: boolean } = {}
+		production = process.env.NODE_ENV === 'production'
+	}: Clock & { production?: boolean } = {}
 ) {
 	return {
 		async attempt(purpose: SchedulePurpose): Promise<void> {
-			if (production && !store.shared && !singleInstance) {
+			if (production && !store.shared) {
 				throw new ScheduleRefusedError(
 					'getStationSchedule refused: no shared KV store to enforce the daily limit'
 				);

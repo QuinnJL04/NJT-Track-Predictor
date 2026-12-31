@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { authServer, cookiesOf, ORIGIN, type TestServer } from '@/test/oauth';
 
-// GitHub sign-in and the allowlist (spec mcp-oauth-site.md §4.3), with GitHub's token and
+// GitHub sign-in and the allowlist (docs/archive/mcp-oauth-site.md §4.3), with GitHub's token and
 // profile endpoints mocked: a login on AUTH_ALLOWED_GITHUB_LOGINS gets a user, anyone else
 // is sent back to /sign-in with an error and leaves no user or account row behind.
 

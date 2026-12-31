@@ -1,9 +1,0 @@
-[Unit]
-Description=Penn Track: record the live board (/api/cron/log)
-Requires=penntrack-collector.service
-After=penntrack-collector.service
-
-[Service]
-Type=oneshot
-EnvironmentFile=%h/git/NJT/data/run/collector.env
-ExecStart=%h/git/NJT/data/bin/penntrack-call log

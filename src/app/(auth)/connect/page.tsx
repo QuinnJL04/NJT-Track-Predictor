@@ -8,7 +8,7 @@ import styles from '../auth.module.css';
 
 export const metadata: Metadata = { title: 'Connect an agent · Penn Track' };
 
-// Public: how to add Penn Track to an MCP client (spec mcp-oauth-site.md §4.4).
+// Public: how to add Penn Track to an MCP client (docs/archive/mcp-oauth-site.md §4.4).
 
 export default function ConnectPage() {
 	return (

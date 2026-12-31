@@ -20,7 +20,7 @@ import {
 	type ToolResult
 } from './tools';
 
-// The Penn Track MCP server (spec mcp-oauth-site.md §3). Tools read the board through
+// The Penn Track MCP server (docs/archive/mcp-oauth-site.md §3). Tools read the board through
 // getBoard(), the same shared, cached, budgeted path the site uses, so no tool call ever
 // reaches NJ Transit on its own.
 
