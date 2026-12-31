@@ -12,8 +12,22 @@ if (!url) {
 }
 const dir = process.argv[2] ?? 'data';
 
-const sql = neon(url);
-const files = await exportCsv((text) => sql.query(text, []));
+// A Postgres on this machine (the local collector) needs node-postgres; anything else is Neon.
+const local = ['localhost', '127.0.0.1', '[::1]', '::1'].includes(new URL(url).hostname);
+let query, close;
+if (local) {
+	const { default: pg } = await import('pg');
+	const client = new pg.Client({ connectionString: url });
+	await client.connect();
+	query = async (text) => (await client.query(text)).rows;
+	close = () => client.end();
+} else {
+	const sql = neon(url);
+	query = (text) => sql.query(text, []);
+	close = async () => {};
+}
+const files = await exportCsv(query);
+await close();
 
 mkdirSync(dir, { recursive: true });
 for (const [name, { csv, rows }] of Object.entries(files)) {

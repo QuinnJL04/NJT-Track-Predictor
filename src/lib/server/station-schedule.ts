@@ -33,18 +33,20 @@ type Clock = { now?: () => number };
  * Guards getStationSchedule. `attempt(purpose)` runs once per call and enforces the
  * purpose's share; `request()` runs before every HTTP request and enforces the absolute
  * cap. Refused calls are counted too. With an in-memory store in production the counts
- * would be per instance, so every call is refused there.
+ * would be per instance, so every call is refused there, unless the operator declares the
+ * server the only instance with `SINGLE_INSTANCE=1` (the local collector, spec §4.2).
  */
 export function scheduleBudget(
 	store: KvStore,
 	{
 		now = Date.now,
-		production = process.env.NODE_ENV === 'production'
-	}: Clock & { production?: boolean } = {}
+		production = process.env.NODE_ENV === 'production',
+		singleInstance = process.env.SINGLE_INSTANCE === '1'
+	}: Clock & { production?: boolean; singleInstance?: boolean } = {}
 ) {
 	return {
 		async attempt(purpose: SchedulePurpose): Promise<void> {
-			if (production && !store.shared) {
+			if (production && !store.shared && !singleInstance) {
 				throw new ScheduleRefusedError(
 					'getStationSchedule refused: no shared KV store to enforce the daily limit'
 				);

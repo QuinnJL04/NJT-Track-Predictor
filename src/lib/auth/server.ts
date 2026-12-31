@@ -1,5 +1,4 @@
 import 'server-only';
-import { Pool } from 'pg';
 import {
 	AUTH_ALLOWED_GITHUB_LOGINS,
 	AUTH_DEV_LOGIN,
@@ -9,6 +8,7 @@ import {
 	GITHUB_CLIENT_ID,
 	GITHUB_CLIENT_SECRET
 } from '@/lib/server/env';
+import { pgPool } from '@/lib/server/pg';
 import { getStore } from '@/lib/server/source';
 import { allowlist } from './allowlist';
 import { createAuth, mcpResource, type Auth } from './config';
@@ -18,8 +18,9 @@ import { grants, type Grants } from './grants';
 // secrets). Unconfigured, sign-in is off: the MCP endpoint answers 503 and the pages say so.
 //
 // Database: node-postgres over TCP, because Better Auth's Kysely adapter needs a driver with
-// transactions, which Neon's HTTP driver (db.ts) doesn't give it. On Vercel, use Neon's
-// pooled connection string (host with -pooler); one small pool per function instance.
+// transactions, which Neon's HTTP driver (db.ts) doesn't give it. The pool is the app's one
+// pg pool (pg.ts), shared with db.ts for a local database. On Vercel, use Neon's pooled
+// connection string (host with -pooler); one small pool per function instance.
 
 export type AuthServer = { auth: Auth; grants: Grants; resource: string; devLogin: boolean };
 
@@ -37,7 +38,7 @@ function build(): AuthServer | Missing {
 	const auth = createAuth({
 		origin,
 		secret: BETTER_AUTH_SECRET!,
-		database: new Pool({ connectionString: DATABASE_URL, max: 3, idleTimeoutMillis: 10_000 }),
+		database: pgPool()!,
 		github:
 			GITHUB_CLIENT_ID && GITHUB_CLIENT_SECRET
 				? { clientId: GITHUB_CLIENT_ID, clientSecret: GITHUB_CLIENT_SECRET }
