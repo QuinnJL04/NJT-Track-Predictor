@@ -127,18 +127,27 @@ export async function logLabels(
 	return { labeled: rows.length, ...skipped };
 }
 
-/** Nightly run targets, New York wall time, and how far off a run may be. */
-export const LABEL_TARGETS = { '23:20': 23 * 60 + 20, '01:50': 1 * 60 + 50 } as const;
-export const LABEL_WINDOW_MIN = 40;
+/**
+ * Nightly run slots, New York wall time, as [start, end) minutes of the day. GitHub's
+ * scheduler can run hours late, so the slots are wide: any run that lands in one counts.
+ * - evening, 21:00–23:59: gets the day up to about 15 minutes before the run.
+ * - late, 00:00–02:59: gets the last trains, if the response hasn't rolled over yet.
+ * Both end before 03:00, so they share one operating day (and its 2 label calls). The
+ * split at midnight keeps each calendar date to one label call from each night, which
+ * with the board's 2 stays within the absolute cap of 4 per calendar date.
+ */
+export const LABEL_SLOTS = {
+	evening: [[21 * 60, 24 * 60]],
+	late: [[0, 3 * 60]]
+} as const satisfies Record<string, readonly (readonly [number, number])[]>;
 
-/** The target `ms` is within ±40 minutes of in New York time, if any. */
-export function labelTarget(ms: number): keyof typeof LABEL_TARGETS | undefined {
+export type LabelSlot = keyof typeof LABEL_SLOTS;
+
+/** The slot `ms` falls in, New York time, if any. */
+export function labelSlot(ms: number): LabelSlot | undefined {
 	const minute = nyMinuteOfDay(ms);
-	for (const [name, target] of Object.entries(LABEL_TARGETS)) {
-		const off = Math.abs(minute - target);
-		if (Math.min(off, 24 * 60 - off) <= LABEL_WINDOW_MIN) {
-			return name as keyof typeof LABEL_TARGETS;
-		}
+	for (const [name, ranges] of Object.entries(LABEL_SLOTS)) {
+		if (ranges.some(([start, end]) => minute >= start && minute < end)) return name as LabelSlot;
 	}
 	return undefined;
 }
@@ -147,10 +156,10 @@ export type LabelRun =
 	({ ran: true; capturedAt: string } & LabelResult) | { ran: false; skipped: string };
 
 /**
- * One nightly label run. Outside the ±40 min windows it does nothing; inside, only the
- * first run per target and operating day goes ahead (the UTC cron lines for both DST
- * offsets, and late GitHub runs, can land in the same window). `force` skips both checks,
- * never the call budget, which `getSchedule` enforces.
+ * One nightly label run. Outside the slots it does nothing; inside, only the first run per
+ * slot and operating day goes ahead (the workflow tries every 15 minutes, so many calls
+ * land in each slot). `force` skips both checks, never the call budget, which
+ * `getSchedule` enforces.
  */
 export async function runLabels({
 	db,
@@ -167,11 +176,11 @@ export async function runLabels({
 }): Promise<LabelRun> {
 	let claim: string | undefined;
 	if (!force) {
-		const target = labelTarget(now);
-		if (!target) return { ran: false, skipped: 'outside the nightly label windows' };
-		claim = `njt:labels:run:${operatingDay(now)}:${target}`;
-		if (!(await store.setIfAbsent(claim, now, 6 * 60 * 60_000))) {
-			return { ran: false, skipped: `already ran for the ${target} target` };
+		const slot = labelSlot(now);
+		if (!slot) return { ran: false, skipped: 'outside the nightly label slots' };
+		claim = `njt:labels:run:${operatingDay(now)}:${slot}`;
+		if (!(await store.setIfAbsent(claim, now, 8 * 60 * 60_000))) {
+			return { ran: false, skipped: `already ran in the ${slot} slot` };
 		}
 	}
 	try {

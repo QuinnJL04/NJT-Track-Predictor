@@ -64,7 +64,7 @@ try {
 	console.log(`Last observation: ${last?.at ? `${last.at.toISOString()} (${age} s ago)` : 'none'}`);
 
 	print(
-		'Labels per departure date (station schedule, 23:20 and 01:50 New York)',
+		'Labels per departure date (station schedule, nightly 21:00–02:59 New York)',
 		await q(`SELECT departure_date::text AS date, count(*)::int AS labels,
 			count(DISTINCT line_code)::int AS lines, count(DISTINCT track)::int AS tracks
 			FROM track_labels GROUP BY 1 ORDER BY 1`)

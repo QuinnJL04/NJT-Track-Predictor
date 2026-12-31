@@ -1,19 +1,19 @@
 # Records the track each departed train used (track_labels) by calling /api/cron/labels,
 # which reads NJT's station schedule under the labels share of its 5-a-day limit.
-# Targets 23:20 and 01:50 New York time. GitHub cron runs in UTC without DST, so each
-# target has a line for both offsets (EDT, EST); the route runs only within 40 minutes of
-# a target in New York time, and only once per target a night, so the other line is a no-op.
+# GitHub's scheduler often runs hours late or skips runs, so this tries every 15 minutes
+# from 01:00 to 07:45 UTC (21:00–02:45 New York in either DST season). The route decides:
+# it runs once in the evening slot (21:00–23:59 New York) and once in the late slot
+# (00:00–02:59), and every other call returns "already ran" without calling NJT.
 # Setup: repo variable LABELS_URL (https://<app>/api/cron/labels) and secret CRON_SECRET.
 name: Track labels
 
 on:
   schedule:
-    - cron: '20 3,4 * * *'
-    - cron: '50 5,6 * * *'
+    - cron: '*/15 1-7 * * *'
   workflow_dispatch:
     inputs:
       force:
-        description: Run outside the nightly windows (still within the daily call budget)
+        description: Run outside the nightly slots (still within the daily call budget)
         type: boolean
         default: false
 

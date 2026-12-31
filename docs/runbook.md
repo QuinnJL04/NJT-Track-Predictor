@@ -101,19 +101,19 @@ Then check, in order:
    psql "$DATABASE_URL" -c 'SELECT count(*), max(last_seen_at) FROM track_observations'
    ```
 
-3. **`track_labels` gains rows after the first nightly run** (23:20 New York time):
+3. **`track_labels` gains rows after the first nightly run** (from 21:00 New York time):
 
    ```bash
    gh run list --workflow labels.yml --limit 4
    psql "$DATABASE_URL" -c 'SELECT departure_date, count(*) FROM track_labels GROUP BY 1 ORDER BY 1'
    ```
 
-   A backfill outside the windows: `gh workflow run labels.yml -f force=true`. It still
+   A backfill outside the slots: `gh workflow run labels.yml -f force=true`. It still
    spends one of the 2 daily label calls, and only labels what has departed.
 
 ### Week 1 check: when does the schedule roll over?
 
-The 01:50 run only helps if `getStationSchedule` still returns the evening's trains then.
+The late-slot run (00:00–02:59) only helps if `getStationSchedule` still returns the evening's trains then.
 After a few nights, compare the latest labeled departure per day:
 
 ```bash
@@ -122,9 +122,9 @@ psql "$DATABASE_URL" -c "SELECT departure_date, max(scheduled_departure AT TIME 
 ```
 
 If the last trains of the day (after about 23:05) are missing, the response rolled over
-before 01:50: move the second run earlier and accept losing the last few trains. For
-00:20, change the `'01:50'` target in `src/lib/server/labels.ts` to `'00:20'` and the
-workflow's cron lines to `20 3,4,5 * * *` (00:20 EDT is 04:20 UTC, 00:20 EST is 05:20 UTC).
+before the late run: move the start of the late slot earlier in `LABEL_SLOTS`
+(`src/lib/server/labels.ts`) and accept losing the last few trains. The workflow's cron
+already covers 21:00–02:45 New York time, so it needs no change.
 
 ## 6. Retrain (after 14 operating days)
 

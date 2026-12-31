@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { PGlite } from '@electric-sql/pglite';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { memoryStore, type KvStore } from './kv';
-import { labelRows, labelTarget, logLabels, runLabels, upsertLabelsQuery } from './labels';
+import { labelRows, labelSlot, logLabels, runLabels, upsertLabelsQuery } from './labels';
 import type { NjtScheduleItem, NjtStationSchedule } from './njt-normalize';
 import type { Db } from './observations';
 import { scheduleBudget, ScheduleRefusedError } from './station-schedule';
@@ -194,29 +194,42 @@ describe('logLabels (in-memory Postgres)', () => {
 	});
 });
 
-describe('labelTarget', () => {
+describe('labelSlot', () => {
 	const ny = (iso: string) => Date.parse(iso);
 
-	it('accepts ±40 minutes around 23:20 and 01:50 New York time', () => {
+	it('splits 21:00–02:59 New York time into an evening and a late slot', () => {
 		// December: New York is UTC-5.
-		expect(labelTarget(ny('2026-12-06T04:20:00Z'))).toBe('23:20');
-		expect(labelTarget(ny('2026-12-06T03:40:00Z'))).toBe('23:20'); // 22:40
-		expect(labelTarget(ny('2026-12-06T03:39:00Z'))).toBeUndefined(); // 22:39
-		expect(labelTarget(ny('2026-12-06T05:00:00Z'))).toBe('23:20'); // 00:00, across midnight
-		expect(labelTarget(ny('2026-12-06T05:01:00Z'))).toBeUndefined(); // 00:01
-		expect(labelTarget(ny('2026-12-06T06:10:00Z'))).toBe('01:50'); // 01:10
-		expect(labelTarget(ny('2026-12-06T06:50:00Z'))).toBe('01:50');
-		expect(labelTarget(ny('2026-12-06T07:30:00Z'))).toBe('01:50'); // 02:30
-		expect(labelTarget(ny('2026-12-06T07:31:00Z'))).toBeUndefined(); // 02:31
-		expect(labelTarget(ny('2026-12-05T22:14:00Z'))).toBeUndefined(); // 17:14
+		expect(labelSlot(ny('2026-12-06T01:59:00Z'))).toBeUndefined(); // 20:59
+		expect(labelSlot(ny('2026-12-06T02:00:00Z'))).toBe('evening'); // 21:00
+		expect(labelSlot(ny('2026-12-06T04:20:00Z'))).toBe('evening'); // 23:20
+		expect(labelSlot(ny('2026-12-06T04:59:00Z'))).toBe('evening'); // 23:59
+		expect(labelSlot(ny('2026-12-06T05:00:00Z'))).toBe('late'); // 00:00
+		expect(labelSlot(ny('2026-12-06T06:50:00Z'))).toBe('late'); // 01:50
+		expect(labelSlot(ny('2026-12-06T07:59:00Z'))).toBe('late'); // 02:59
+		expect(labelSlot(ny('2026-12-06T08:00:00Z'))).toBeUndefined(); // 03:00
+		expect(labelSlot(ny('2026-12-05T22:14:00Z'))).toBeUndefined(); // 17:14
 	});
 
-	it('picks exactly one UTC cron line per target in each DST season', () => {
-		// Cron lines: 20 3,4 * * * and 50 5,6 * * * (UTC).
-		const runs = (date: string) =>
-			['03:20', '04:20', '05:50', '06:50'].map((hm) => labelTarget(ny(`${date}T${hm}:00Z`)));
-		expect(runs('2026-07-02')).toEqual(['23:20', undefined, '01:50', undefined]); // EDT
-		expect(runs('2026-12-06')).toEqual([undefined, '23:20', undefined, '01:50']); // EST
+	it('follows New York time across DST', () => {
+		// July: New York is UTC-4, so the same wall times are an hour earlier in UTC.
+		expect(labelSlot(ny('2026-07-02T01:00:00Z'))).toBe('evening'); // 21:00
+		expect(labelSlot(ny('2026-07-02T04:00:00Z'))).toBe('late'); // 00:00
+		expect(labelSlot(ny('2026-07-02T07:00:00Z'))).toBeUndefined(); // 03:00
+	});
+
+	it('is reachable by the workflow cron in both DST seasons', () => {
+		// Cron: */15 1-7 * * * (UTC). Every 15-minute tick in both slots must be covered.
+		const ticks = (date: string) =>
+			Array.from({ length: 7 * 4 }, (_, i) => {
+				const h = 1 + Math.floor(i / 4);
+				const m = (i % 4) * 15;
+				return labelSlot(ny(`${date}T0${h}:${String(m).padStart(2, '0')}:00Z`));
+			});
+		for (const date of ['2026-07-02', '2026-12-06']) {
+			const slots = ticks(date);
+			expect(slots.filter((s) => s === 'evening').length).toBe(12);
+			expect(slots.filter((s) => s === 'late').length).toBeGreaterThanOrEqual(11);
+		}
 	});
 });
 
@@ -228,7 +241,7 @@ describe('runLabels', () => {
 		fetches++;
 		return SCHEDULE;
 	};
-	const IN_WINDOW = Date.parse('2026-12-06T04:25:00Z'); // 23:25 New York
+	const IN_WINDOW = Date.parse('2026-12-06T04:25:00Z'); // 23:25 New York, evening slot
 	const OUTSIDE = Date.parse('2026-12-05T22:14:00Z'); // 17:14
 
 	beforeEach(async () => {
@@ -239,28 +252,28 @@ describe('runLabels', () => {
 		fetches = 0;
 	});
 
-	it('does nothing outside the windows, without spending a call', async () => {
+	it('does nothing outside the slots, without spending a call', async () => {
 		expect(await runLabels({ db, store, getSchedule, now: OUTSIDE })).toEqual({
 			ran: false,
-			skipped: 'outside the nightly label windows'
+			skipped: 'outside the nightly label slots'
 		});
 		expect(fetches).toBe(0);
 	});
 
-	it('runs inside a window and reports what it labeled', async () => {
+	it('runs inside a slot and reports what it labeled', async () => {
 		const result = await runLabels({ db, store, getSchedule, now: IN_WINDOW });
 		expect(result).toMatchObject({ ran: true, capturedAt: '2026-12-06T04:25:00.000Z' });
 		// By 23:25 every train with a track has left.
 		expect(result).toMatchObject({ labeled: 54, skippedNotDeparted: 0, skippedNoTrack: 33 });
 	});
 
-	it('runs once per target a night, even if a second cron line lands in the window', async () => {
+	it('runs once per slot a night, however many calls land in it', async () => {
 		await runLabels({ db, store, getSchedule, now: IN_WINDOW });
 		expect(await runLabels({ db, store, getSchedule, now: IN_WINDOW + 20 * 60_000 })).toEqual({
 			ran: false,
-			skipped: 'already ran for the 23:20 target'
+			skipped: 'already ran in the evening slot'
 		});
-		// 01:50 is a separate target on the same operating day.
+		// The late slot is separate, on the same operating day.
 		const late = await runLabels({
 			db,
 			store,
@@ -271,7 +284,7 @@ describe('runLabels', () => {
 		expect(fetches).toBe(2);
 	});
 
-	it('lets the other cron line retry when a run fails', async () => {
+	it('lets a later call in the slot retry when a run fails', async () => {
 		const failing = async (): Promise<NjtStationSchedule> => {
 			throw new Error('NJT is down');
 		};
