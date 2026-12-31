@@ -1,4 +1,5 @@
 import { Suspense } from 'react';
+import Link from 'next/link';
 import { connection } from 'next/server';
 import { getBoard } from '@/lib/server/source';
 import type { BoardSnapshot } from '@/lib/types';
@@ -15,7 +16,13 @@ export default function Page() {
 			<Suspense fallback={<BoardSkeleton />}>
 				<LiveBoard />
 			</Suspense>
-			<footer className={styles.footer}>{DISCLAIMER}</footer>
+			<footer className={styles.footer}>
+				<p className={styles.disclaimer}>{DISCLAIMER}</p>
+				<nav className={styles.links} aria-label="Site">
+					<span className={styles.brand}>Penn Track</span>
+					<Link href="/connect">Connect an agent (MCP)</Link>
+				</nav>
+			</footer>
 		</>
 	);
 }

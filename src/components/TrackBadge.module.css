@@ -1,83 +1,133 @@
 .badge {
-	display: flex;
+	display: inline-flex;
 	align-items: center;
 	justify-content: center;
-	min-width: 5.25rem;
-	height: 3.25rem;
-	padding: 0 0.625rem;
-	border-radius: 0.625rem;
+	border-radius: var(--radius-m);
 	white-space: nowrap;
+	font-family: var(--font-mono);
 	font-variant-numeric: tabular-nums;
 }
 
 .num {
-	font-size: 1.625rem;
-	font-weight: 800;
-	letter-spacing: -0.02em;
+	font-weight: 700;
+	letter-spacing: -0.03em;
 	line-height: 1;
 }
 
 .label {
-	font-size: 0.6875rem;
+	font-size: 0.625rem;
 	font-weight: 700;
+	letter-spacing: var(--tracking-label);
 	text-transform: uppercase;
-	letter-spacing: 0.08em;
 }
 
-/* Posted: solid and loud. This is the real track. */
+/* Phone card: a 72 × 48 block, number over label. */
+.stack {
+	min-width: 4.5rem;
+	height: 3rem;
+	padding: 0 0.5rem;
+}
+
+.stack .num {
+	font-size: 1.5rem;
+}
+
+/* Desktop table: one line, same height as the row's text. */
+.inline {
+	min-width: 7.25rem;
+	height: 2.125rem;
+	padding: 0 0.625rem;
+}
+
+.inline .num {
+	font-size: 1.25rem;
+}
+
+/* Posted: solid, inverted, loud. This is the real track. */
 .posted {
-	gap: 0.375rem;
-	background: var(--ink);
-	color: var(--paper);
+	gap: 0.4375rem;
+	background: var(--text);
+	color: var(--bg);
 }
 
-/* Predicted: dashed outline and quieter type. A guess. */
+/* Predicted: dashed outline, quieter type, "likely" and a confidence bar. A guess. */
 .predicted {
+	gap: 0.25rem;
+	border: 1.5px dashed var(--text-3);
+	color: var(--text-2);
+}
+
+.stack.predicted {
 	flex-direction: column;
-	gap: 0.1875rem;
-	border: 2px dashed var(--dash);
-	color: var(--ink-2);
+}
+
+.inline.predicted {
+	gap: 0.5rem;
 }
 
 .predicted .num {
-	font-size: 1.375rem;
-	font-weight: 650;
-}
-
-.predicted .label {
-	color: var(--muted);
-	text-transform: none;
-	letter-spacing: 0.02em;
-	font-weight: 600;
-}
-
-.unknown {
-	color: var(--muted);
-}
-
-.unknown .num {
 	font-weight: 500;
 }
 
+.stack.predicted .num {
+	font-size: 1.25rem;
+}
+
+.inline.predicted .num {
+	font-size: 1.125rem;
+}
+
+.likely {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.3125rem;
+	font-family: var(--font-sans);
+	font-size: var(--text-xs);
+	font-weight: 500;
+	color: var(--text-3);
+	line-height: 1;
+}
+
+.meter {
+	position: relative;
+	width: 1.25rem;
+	height: 3px;
+	border-radius: 2px;
+	background: var(--line);
+	overflow: hidden;
+}
+
+.meter span {
+	position: absolute;
+	inset: 0 auto 0 0;
+	background: var(--text-3);
+}
+
+.unknown {
+	color: var(--text-3);
+}
+
+.unknown .num {
+	font-weight: 400;
+}
+
 .fresh {
-	animation: just-posted 1.6s ease-out 6;
+	animation: just-posted 1.6s var(--ease-out) 4;
 }
 
 @keyframes just-posted {
 	0% {
-		box-shadow: 0 0 0 0 var(--fresh);
+		box-shadow: 0 0 0 0 var(--accent);
 	}
-	70% {
-		box-shadow: 0 0 0 0.625rem transparent;
-	}
+	80%,
 	100% {
-		box-shadow: 0 0 0 0 transparent;
+		box-shadow: 0 0 0 0.5rem transparent;
 	}
 }
 
 @media (prefers-reduced-motion: reduce) {
 	.fresh {
 		animation: none;
-		box-shadow: 0 0 0 3px var(--fresh);
+		box-shadow: 0 0 0 2px var(--accent);
 	}
 }
