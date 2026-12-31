@@ -60,7 +60,7 @@ def add_time_option(parser: argparse.ArgumentParser) -> None:
 
 
 def add_current_model_option(parser: argparse.ArgumentParser) -> None:
-    """--current-model, for the retrain gate (spec §4.6)."""
+    """--current-model, for the retrain gate (docs/archive/real-data-and-model.md §4.6)."""
     parser.add_argument(
         "--current-model",
         type=Path,

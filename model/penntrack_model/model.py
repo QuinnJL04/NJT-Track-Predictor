@@ -1,4 +1,5 @@
-"""BackoffModel: count tracks at six levels and blend them (spec §4.4).
+"""BackoffModel: count tracks at six levels and blend them (docs/archive/real-data-and-model.md
+§4.4).
 
 Training is just counting: for every labelled departure, add 1 to its track at each of
 its six level keys. Predicting starts from the broadest level ("global") and moves

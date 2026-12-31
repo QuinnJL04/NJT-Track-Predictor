@@ -1,6 +1,7 @@
-// Line identity shared by the board, the label pipeline and the model (spec §3.2).
-// The live feed and the station schedule name lines differently ("Northeast Corrdr" vs
-// "Northeast Corridor Line"), so the code is always derived from the name.
+// Line identity shared by the board, the label pipeline and the model
+// (docs/archive/real-data-and-model.md §3.2). The live feed and the station schedule name lines
+// differently ("Northeast Corrdr" vs "Northeast Corridor Line"), so the code is always derived from
+// the name.
 
 /** Renders HTML entities (NJT sends e.g. "&#9992" for ✈) and trims. Nothing else changes. */
 export function decodeEntities(s: string): string {
@@ -34,10 +35,11 @@ export function lineCodeFor(name: string): string {
 }
 
 /**
- * The destination as a lookup key for the track model, never displayed (spec §3.3):
- * decode entities, lowercase, drop ✈ (U+2708) and U+FE0F, drop every whitespace-separated
- * token that is exactly "-sec", and join the rest with single spaces.
- * "Trenton -SEC &#9992" → "trenton". Python's penntrack_model/keys.py `dest_key` is the twin.
+ * The destination as a lookup key for the track model, never displayed
+ * (docs/archive/real-data-and-model.md §3.3): decode entities, lowercase, drop ✈ (U+2708) and
+ * U+FE0F, drop every whitespace-separated token that is exactly "-sec", and join the rest with
+ * single spaces. "Trenton -SEC &#9992" → "trenton". Python's penntrack_model/keys.py `dest_key` is
+ * the twin.
  */
 export function destKey(destination: string): string {
 	return decodeEntities(destination)
@@ -48,7 +50,10 @@ export function destKey(destination: string): string {
 		.join(' ');
 }
 
-/** NJT's own BACKCOLOR per line where observed (spec §2); used only when a row has none. */
+/**
+ * NJT's own BACKCOLOR per line where observed (docs/archive/real-data-and-model.md §2); used
+ * only when a row has none.
+ */
 export const FALLBACK_LINE_COLORS: Record<string, string> = {
 	NE: '#F7505E',
 	NC: '#009CDB',

@@ -8,7 +8,7 @@ import { MCP_SCOPE, type Auth } from '@/lib/auth/config';
 import type { Grants } from '@/lib/auth/grants';
 
 // What stands in front of the MCP handler: first a gate that decides who is calling (or
-// answers for them), then the rate limit for that caller (spec mcp-oauth-site.md §4, §5).
+// answers for them), then the rate limit for that caller (docs/archive/mcp-oauth-site.md §4, §5).
 // No Next.js imports, so the whole chain is tested with plain Requests.
 
 /** Who is calling. `subject` keys their rate limits ("user:<id>"); `auth` reaches the tools. */

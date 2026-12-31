@@ -1,4 +1,4 @@
-"""Shared fixtures for the TypeScript parity tests (spec §4.5).
+"""Shared fixtures for the TypeScript parity tests (docs/archive/real-data-and-model.md §4.5).
 
 `python -m penntrack_model fixtures --out ../tests/fixtures/model` writes:
 

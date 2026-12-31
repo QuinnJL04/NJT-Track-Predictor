@@ -30,7 +30,7 @@ import { grants } from './grants';
 import { authLimits } from './limits';
 import { authorizationServerMetadata, protectedResourceMetadata } from './metadata';
 
-// OAuth 2.1 in front of /api/mcp (spec mcp-oauth-site.md §4.2, §4.6), in process: Better
+// OAuth 2.1 in front of /api/mcp (docs/archive/mcp-oauth-site.md §4.2, §4.6), in process: Better
 // Auth on PGlite, the gate, and the MCP handler, driven by plain requests and by the MCP
 // client's own OAuth support.
 

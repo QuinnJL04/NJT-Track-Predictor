@@ -40,7 +40,7 @@ def test_format_matches_javascript_to_iso_string():
         # 02:59 still belongs to Friday; 03:00 starts Saturday.
         ("2026-12-05T07:59:00Z", 2, date(2026, 12, 5), date(2026, 12, 4), "weekday"),
         ("2026-12-05T08:00:00Z", 3, date(2026, 12, 5), date(2026, 12, 5), "saturday"),
-        # A Saturday-night 00:05 train is "saturday" (spec §3.1).
+        # A Saturday-night 00:05 train is "saturday" (docs/archive/real-data-and-model.md §3.1).
         ("2026-12-06T05:05:00Z", 0, date(2026, 12, 6), date(2026, 12, 5), "saturday"),
         # Sunday night 00:30 (Monday's date) is still Sunday.
         ("2026-12-07T05:30:00Z", 0, date(2026, 12, 7), date(2026, 12, 6), "sunday"),

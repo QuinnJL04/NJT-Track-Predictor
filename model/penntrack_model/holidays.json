@@ -1,5 +1,5 @@
 {
-	"about": "Operating days (spec §3.1) on which NJ Transit rail runs something other than its normal timetable for that day of the week. They are left out of training and evaluation. Shared by penntrack_model/holidays.py and src/lib/holidays.ts. 'holiday': weekend or major-holiday schedule; 'modified': weekday schedule with early-getaway or extra service. 2026 dates follow NJT's service advisories; 2027 dates follow the same pattern and should be checked against njtransit.com when NJT announces them.",
+	"about": "Operating days (docs/archive/real-data-and-model.md §3.1) on which NJ Transit rail runs something other than its normal timetable for that day of the week. They are left out of training and evaluation. Shared by penntrack_model/holidays.py and src/lib/holidays.ts. 'holiday': weekend or major-holiday schedule; 'modified': weekday schedule with early-getaway or extra service. 2026 dates follow NJT's service advisories; 2027 dates follow the same pattern and should be checked against njtransit.com when NJT announces them.",
 	"days": [
 		{ "date": "2026-01-01", "name": "New Year's Day", "kind": "holiday" },
 		{

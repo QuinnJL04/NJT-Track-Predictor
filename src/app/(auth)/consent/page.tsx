@@ -9,7 +9,7 @@ import styles from '../auth.module.css';
 
 export const metadata: Metadata = { title: 'Allow access · Penn Track' };
 
-// The consent screen (spec mcp-oauth-site.md §4.2): shown once per client per user, unless
+// The consent screen (docs/archive/mcp-oauth-site.md §4.2): shown once per client per user, unless
 // the client asks again (prompt=consent). Better Auth sends users here with a signed copy of
 // the authorization request; anything unsigned or expired is refused.
 

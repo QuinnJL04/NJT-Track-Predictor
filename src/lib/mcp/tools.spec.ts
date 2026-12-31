@@ -20,7 +20,8 @@ import {
 const MIN = 60_000;
 const FIXTURES = join(import.meta.dirname, '../../../tests/fixtures');
 
-// The real capture: fetched 2026-12-05 5:11 PM New York time (spec real-data-and-model §2).
+// The real capture: fetched 2026-12-05 5:11 PM New York time (docs/archive/real-data-and-model.md
+// §2).
 const FETCHED = Date.parse('2026-12-05T22:11:00Z');
 const real: BoardSnapshot = normalize(
 	JSON.parse(readFileSync(join(FIXTURES, 'njt-ny-20261205-2211.json'), 'utf8')) as NjtStationInfo,

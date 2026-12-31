@@ -4,7 +4,7 @@ The Python side of Penn Track's track prediction. It learns, from the history of
 track each NJ Transit train actually left New York Penn from, how likely each track is
 for an upcoming departure. It writes `model.json`, which the TypeScript app loads.
 
-The design is in [`docs/spec/real-data-and-model.md`](../docs/spec/real-data-and-model.md)
+The design is in [`docs/archive/real-data-and-model.md`](../docs/archive/real-data-and-model.md)
 (§3 and §4.4). This README explains it in plain words.
 
 ## Setup
@@ -104,8 +104,8 @@ common track". The model is exported only if its top-1 beats the baseline.
 3. Read the report in `model/reports/`, run `npm test` and `pytest model`, commit
    `model.json`, `golden.json` and the report.
 
-The weekly retrain workflow (`.github/workflows/retrain.yml`, spec §4.6) runs exactly
-these steps and opens a pull request; `docs/runbook.md` step 6 has its setup.
+The weekly retrain workflow (`.github/workflows/retrain.yml`, docs/archive/real-data-and-model.md §4.6) runs exactly
+these steps and opens a pull request; [`docs/operations.md`](../docs/operations.md) has its setup.
 
 ## Files
 

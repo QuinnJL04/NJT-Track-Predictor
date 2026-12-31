@@ -4,8 +4,8 @@ import { MCP_REQUEST_LIMITS, rateLimiter } from '@/lib/server/rate-limit';
 import { guarded, oauthGate } from '@/lib/mcp/guard';
 import { pennTrackMcpHandler } from '@/lib/mcp/server';
 
-// The MCP endpoint, https://<host>/api/mcp (spec mcp-oauth-site.md §3, §4). Streamable HTTP,
-// stateless, behind OAuth: a bearer token from /api/auth, bound to this URL, per-user limits.
+// The MCP endpoint, https://<host>/api/mcp (docs/archive/mcp-oauth-site.md §3, §4). Streamable
+// HTTP, stateless, behind OAuth: a bearer token from /api/auth, bound to this URL, per-user limits.
 
 export const maxDuration = 30;
 

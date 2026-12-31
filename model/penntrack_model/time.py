@@ -1,4 +1,4 @@
-"""New York date and time helpers (spec §3.1).
+"""New York date and time helpers (docs/archive/real-data-and-model.md §3.1).
 
 Every conversion to New York time in this package goes through this module, so there is
 exactly one place that knows about time zones and daylight saving time.

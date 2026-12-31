@@ -9,7 +9,7 @@ import styles from '../auth.module.css';
 
 export const metadata: Metadata = { title: 'Account · Penn Track' };
 
-// Connected MCP clients, when each was last used, and Revoke (spec mcp-oauth-site.md §4.4).
+// Connected MCP clients, when each was last used, and Revoke (docs/archive/mcp-oauth-site.md §4.4).
 
 const when = (ms: number) =>
 	new Intl.DateTimeFormat('en-US', {

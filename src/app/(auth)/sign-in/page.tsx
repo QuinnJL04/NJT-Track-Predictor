@@ -6,7 +6,7 @@ import styles from '../auth.module.css';
 
 export const metadata: Metadata = { title: 'Sign in · Penn Track' };
 
-// Sign-in, and the login page of the OAuth flow (spec mcp-oauth-site.md §4.4). Only GitHub
+// Sign-in, and the login page of the OAuth flow (docs/archive/mcp-oauth-site.md §4.4). Only GitHub
 // accounts on the owner's allowlist get in.
 
 const ERRORS: Record<string, string> = {
