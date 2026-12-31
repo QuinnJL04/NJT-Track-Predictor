@@ -51,9 +51,10 @@ async function initialize(mcpUrl, token) {
 
 /**
  * Sends the browser to an authorization URL, signs in with the dev button, allows on the
- * consent screen, and returns the query the client's redirect URI received.
+ * consent screen, and returns the query the client's redirect URI received. `onConsent`
+ * runs while the consent screen shows, before Allow.
  */
-export async function approve(page, authorizationUrl) {
+export async function approve(page, authorizationUrl, { onConsent } = {}) {
 	let callback;
 	await page.route(`${REDIRECT_URI}**`, (route) => {
 		callback = new URL(route.request().url()).searchParams;
@@ -67,6 +68,7 @@ export async function approve(page, authorizationUrl) {
 		await page.waitForURL(/\/consent\?/);
 	}
 	await page.getByRole('heading', { name: /wants to read Penn Track departures/ }).waitFor();
+	await onConsent?.();
 	await page.getByRole('button', { name: 'Allow' }).click();
 	await page.waitForURL(`${REDIRECT_URI}**`);
 	await page.unroute(`${REDIRECT_URI}**`);
@@ -286,20 +288,19 @@ export async function runSdkFlow({ baseURL, page, log = console.log }) {
 	);
 }
 
-/** Registers a client and authorizes it through the browser; returns its access token. */
-export async function getAccessToken({ baseURL, page }) {
+/** Registers a public client and builds an authorization request (PKCE) for it. */
+export async function authorizationRequest({ baseURL, ip, name = `e2e ${Date.now()}` }) {
 	const base = new URL(baseURL).origin;
-	const ip = testIp();
-	await page.setExtraHTTPHeaders({ 'x-forwarded-for': ip });
 	const registered = await fetch(`${base}/api/auth/oauth2/register`, {
 		method: 'POST',
 		headers: { 'content-type': 'application/json', 'x-forwarded-for': ip },
 		body: JSON.stringify({
-			client_name: `e2e ${Date.now()}`,
+			client_name: name,
 			redirect_uris: [REDIRECT_URI],
 			token_endpoint_auth_method: 'none'
 		})
 	});
+	check(registered.status === 201, `registration is 201 (got ${registered.status})`);
 	const { client_id: clientId } = await registered.json();
 	const { verifier, challenge } = pkce();
 	const resource = `${base}/api/mcp`;
@@ -313,6 +314,15 @@ export async function getAccessToken({ baseURL, page }) {
 		scope: 'mcp:read',
 		resource
 	}).toString();
+	return { clientId, verifier, resource, url };
+}
+
+/** Registers a client and authorizes it through the browser; returns its access token. */
+export async function getAccessToken({ baseURL, page }) {
+	const base = new URL(baseURL).origin;
+	const ip = testIp();
+	await page.setExtraHTTPHeaders({ 'x-forwarded-for': ip });
+	const { clientId, verifier, resource, url } = await authorizationRequest({ baseURL, ip });
 	const callback = await approve(page, url);
 	const res = await fetch(`${base}/api/auth/oauth2/token`, {
 		method: 'POST',

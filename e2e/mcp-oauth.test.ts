@@ -1,5 +1,12 @@
-import { expect, test } from '@playwright/test';
-import { runOAuthFlow, runSdkFlow, testIp } from '../scripts/mcp-oauth-flow.mjs';
+import AxeBuilder from '@axe-core/playwright';
+import { expect, test, type Page } from '@playwright/test';
+import {
+	approve,
+	authorizationRequest,
+	runOAuthFlow,
+	runSdkFlow,
+	testIp
+} from '../scripts/mcp-oauth-flow.mjs';
 
 // OAuth acceptance (spec mcp-oauth-site.md §4.6) against the running server: the same flow
 // as `npm run mcp:oauth-e2e`, with Playwright's browser playing the user.
@@ -68,3 +75,51 @@ test.describe('MCP OAuth', () => {
 		expect(Number(limited.headers.get('retry-after'))).toBeGreaterThan(0);
 	});
 });
+
+/** WCAG A/AA violations on the current page, as `id: targets` lines. */
+async function axe(page: Page) {
+	const { violations } = await new AxeBuilder({ page })
+		.withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
+		.analyze();
+	return violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target).join(' | ')}`);
+}
+
+// The sign-in, consent, account and connect pages, at both sizes and in both themes, in
+// every state the OAuth flow shows them: signed out, with an error, mid-consent, signed in.
+for (const theme of ['dark', 'light'] as const) {
+	test(`auth pages have no accessibility violations (${theme})`, async ({ page, baseURL }) => {
+		const ip = testIp();
+		await page.setExtraHTTPHeaders({ 'x-forwarded-for': ip });
+		await page.addInitScript((t) => localStorage.setItem('penn-track:theme', t), theme);
+		const found: Record<string, string[]> = {};
+		const scan = async (name: string) => {
+			await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
+			found[name] = await axe(page);
+		};
+
+		await page.goto('/sign-in');
+		await expect(page.getByRole('button', { name: 'Dev sign-in' })).toBeVisible();
+		await scan('/sign-in');
+
+		await page.goto('/sign-in?error=NOT_ALLOWED');
+		await expect(page.getByText(/isn’t on the Penn Track allowlist/)).toBeVisible();
+		await scan('/sign-in?error');
+
+		await page.goto('/connect');
+		await expect(page.getByText(/\/api\/mcp$/)).toBeVisible();
+		await scan('/connect');
+
+		await page.goto('/account');
+		await expect(page.getByText('You’re not signed in.')).toBeVisible();
+		await scan('/account (signed out)');
+
+		const { url } = await authorizationRequest({ baseURL, ip, name: `a11y ${theme}` });
+		await approve(page, url, { onConsent: () => scan('/consent') });
+
+		await page.goto('/account');
+		await expect(page.getByRole('list', { name: 'Connected clients' })).toBeVisible();
+		await scan('/account (signed in)');
+
+		expect(found).toEqual(Object.fromEntries(Object.keys(found).map((k) => [k, []])));
+	});
+}
