@@ -1,0 +1,119 @@
+/* Plain styles for the sign-in, consent, account and connect pages, on the site's tokens
+   (globals.css). Kept to a few classes so the redesign can restyle them in one place. */
+
+.page {
+	max-width: var(--col);
+	margin: 0 auto;
+	padding: 2rem var(--gutter) 3rem;
+	line-height: 1.5;
+}
+
+.brand {
+	display: inline-block;
+	margin-bottom: 1.5rem;
+	color: var(--muted);
+	font-size: 0.875rem;
+	text-decoration: none;
+}
+
+.title {
+	margin: 0 0 0.75rem;
+	font-size: 1.5rem;
+	line-height: 1.2;
+}
+
+.lead {
+	margin: 0 0 1.5rem;
+	color: var(--ink-2);
+}
+
+.card {
+	margin: 0 0 1.5rem;
+	padding: 1rem;
+	background: var(--surface);
+	border: 1px solid var(--rule);
+	border-radius: 8px;
+}
+
+.actions {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.75rem;
+}
+
+.button {
+	display: inline-block;
+	padding: 0.6rem 1rem;
+	background: var(--ink);
+	color: var(--paper);
+	border: 1px solid var(--ink);
+	border-radius: 6px;
+	font-weight: 600;
+	text-decoration: none;
+	cursor: pointer;
+}
+
+.secondary {
+	composes: button;
+	background: transparent;
+	color: var(--ink);
+	border-color: var(--rule);
+}
+
+.button:focus-visible,
+.secondary:focus-visible {
+	outline: 2px solid var(--fresh);
+	outline-offset: 2px;
+}
+
+.button:disabled,
+.secondary:disabled {
+	opacity: 0.6;
+	cursor: default;
+}
+
+.error {
+	margin: 0 0 1.5rem;
+	padding: 0.75rem 1rem;
+	background: var(--cancel-bg);
+	color: var(--cancel-ink);
+	border-radius: 6px;
+}
+
+.muted {
+	color: var(--muted);
+	font-size: 0.875rem;
+}
+
+.list {
+	margin: 0 0 1.5rem;
+	padding: 0;
+	list-style: none;
+}
+
+.item {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: 0.75rem;
+	padding: 0.75rem 0;
+	border-bottom: 1px solid var(--rule);
+}
+
+.code {
+	display: block;
+	padding: 0.75rem;
+	overflow-x: auto;
+	background: var(--surface);
+	border: 1px solid var(--rule);
+	border-radius: 6px;
+	font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+	font-size: 0.875rem;
+	white-space: pre;
+}
+
+.section {
+	margin: 2rem 0 0.5rem;
+	font-size: 1.1rem;
+}
