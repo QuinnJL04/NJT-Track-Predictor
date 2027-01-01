@@ -1,12 +1,12 @@
 import type { KvStore } from '@/lib/server/kv';
-import type { Allowlist } from './allowlist';
+import type { Access } from './access';
 import type { Auth } from './config';
 
 // What a user has granted MCP clients, and taking it back (docs/archive/mcp-oauth-site.md §4.4).
 //
 // Access tokens are JWTs checked against the signing keys, so on their own they stay valid
 // for their hour even after a revoke. The MCP gate therefore also asks `isActive` on every
-// request: the user must still be allowlisted and the client's consent must still exist and
+// request: the user must not be blocked and the client's consent must still exist and
 // predate the token. Revoking deletes the consent and revokes the refresh tokens, so the
 // very next call is a 401 and the client can't refresh its way back in.
 
@@ -25,7 +25,7 @@ type ClientRow = { clientId: string; name?: string | null };
 const LAST_USED_TTL_MS = 90 * 24 * 60 * 60_000;
 const lastUsedKey = (userId: string, clientId: string) => `mcp:last-used:${userId}:${clientId}`;
 
-export function grants(auth: Auth, allowed: Allowlist, store: KvStore) {
+export function grants(auth: Auth, allowed: Access, store: KvStore) {
 	const ctx = () => auth.$context;
 
 	async function consents(userId: string, clientId?: string): Promise<ConsentRow[]> {
@@ -41,23 +41,28 @@ export function grants(auth: Auth, allowed: Allowlist, store: KvStore) {
 
 	return {
 		/**
-		 * Whether a verified access token may still be used: its user is still allowlisted, and
-		 * the client's consent exists and was given no later than the token was issued (so a
-		 * token from before a revoke stays dead even if the user approves the client again).
-		 * Records the use for /account.
+		 * Whether a verified access token may still be used: its user is not blocked, and the
+		 * client's consent exists and was given no later than the token was issued (so a token
+		 * from before a revoke stays dead even if the user approves the client again). Records
+		 * the use for /account. Returns the user's GitHub login (null for the dev user) when
+		 * the token is live, or null when it isn't.
 		 */
-		async isActive(token: { userId: string; clientId: string; issuedAt: number }) {
+		async isActive(token: {
+			userId: string;
+			clientId: string;
+			issuedAt: number;
+		}): Promise<{ githubLogin: string | null } | null> {
 			const { internalAdapter } = await ctx();
 			const [user, rows] = await Promise.all([
 				internalAdapter.findUserById(token.userId),
 				consents(token.userId, token.clientId)
 			]);
-			if (!user || !allowed(user as { githubLogin?: string; email?: string })) return false;
-			if (rows.length === 0) return false;
+			if (!user || !allowed(user as { githubLogin?: string; email?: string })) return null;
+			if (rows.length === 0) return null;
 			const grantedAt = Math.min(...rows.map((r) => new Date(r.createdAt).getTime()));
-			if (Math.floor(grantedAt / 1000) > token.issuedAt) return false;
+			if (Math.floor(grantedAt / 1000) > token.issuedAt) return null;
 			await store.set(lastUsedKey(token.userId, token.clientId), Date.now(), LAST_USED_TTL_MS);
-			return true;
+			return { githubLogin: (user as { githubLogin?: string | null }).githubLogin ?? null };
 		},
 
 		/** The clients this user has approved, newest first. */

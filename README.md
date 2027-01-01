@@ -21,8 +21,7 @@ your assistant is connected, you can ask it about trains out of Penn in plain wo
 
 ### 1. Before you start
 
-- Your **GitHub login must be on the allowlist** (`AUTH_ALLOWED_GITHUB_LOGINS`). Ask the
-  owner to add you; [docs/mcp.md](docs/mcp.md#add-an-allowed-user) shows how.
+- You need a **GitHub account**. Any account can sign in; there's nothing to request.
 - The server URL is `https://njt-track-predictor.vercel.app/api/mcp`. No API key is
   needed: you sign in with GitHub instead.
 
@@ -91,8 +90,10 @@ on their own for up to 30 days; after that, or after a revoke, you sign in again
 
 ### 6. Troubleshooting
 
-- **"That GitHub account isn't on the Penn Track allowlist"**: your login isn't on
-  `AUTH_ALLOWED_GITHUB_LOGINS`. Ask the owner to add it.
+- **"That GitHub account has been blocked from Penn Track"**: the owner blocked your
+  login. Contact them if you think it's a mistake.
+- **429 "Too many requests"**: you hit your own limit, or everyone together hit the
+  day's total. Wait for the time in `Retry-After`.
 - **401 errors or repeated "reconnect" prompts**: the token expired or was revoked.
   Reconnect from the assistant (in Claude Code, `/mcp` → authenticate).
 - **Muse (or any hosted assistant) can't connect to `localhost`**: hosted assistants run
@@ -123,12 +124,12 @@ npm test        # unit tests
 
 ## Docs
 
-| File                                     | What it covers                                                                  |
-| ---------------------------------------- | ------------------------------------------------------------------------------- |
-| [docs/data-flow.md](docs/data-flow.md)   | NJ Transit → server → board, the collection jobs, retraining, NJT limits        |
-| [docs/server.md](docs/server.md)         | Code layout, routes, environment variables, Redis keys, the predictor and model |
-| [docs/database.md](docs/database.md)     | Tables, keys, upsert rules, migrations, and queries for checking the data       |
-| [docs/mcp.md](docs/mcp.md)               | MCP tools and schemas, the OAuth flow, client setup, allowlist, troubleshooting |
-| [docs/operations.md](docs/operations.md) | Production setup, checking collection, retraining, rotating secrets             |
-| [model/README.md](model/README.md)       | The Python track model in detail                                                |
-| [docs/archive/](docs/archive/)           | The original design specs (historical)                                          |
+| File                                     | What it covers                                                                       |
+| ---------------------------------------- | ------------------------------------------------------------------------------------ |
+| [docs/data-flow.md](docs/data-flow.md)   | NJ Transit → server → board, the collection jobs, retraining, NJT limits             |
+| [docs/server.md](docs/server.md)         | Code layout, routes, environment variables, Redis keys, the predictor and model      |
+| [docs/database.md](docs/database.md)     | Tables, keys, upsert rules, migrations, and queries for checking the data            |
+| [docs/mcp.md](docs/mcp.md)               | MCP tools and schemas, the OAuth flow, client setup, blocking users, troubleshooting |
+| [docs/operations.md](docs/operations.md) | Production setup, checking collection, retraining, rotating secrets                  |
+| [model/README.md](model/README.md)       | The Python track model in detail                                                     |
+| [docs/archive/](docs/archive/)           | The original design specs (historical)                                               |

@@ -60,7 +60,7 @@ src/
 │   │   ├── cron.ts                   CRON_SECRET check
 │   │   ├── health.ts                 data-health checks and sign-in token cleanup
 │   │   └── rate-limit.ts             fixed-window limits on the store
-│   ├── auth/                         Better Auth setup, allowlist, grants, auth rate limits
+│   ├── auth/                         Better Auth setup, blocklist, grants, auth rate limits
 │   └── mcp/                          tools (pure functions), server registration, OAuth gate
 ├── test/                             test helpers (PGlite pool, OAuth helpers, server-only stub)
 └── instrumentation.ts                loads env.ts at startup so bad settings stop the server
@@ -113,7 +113,8 @@ browser. Copy [`.env.example`](../.env.example) to `.env` for local work.
 | `BETTER_AUTH_SECRET`                                 | for sign-in                | Signs sessions and encrypts the token-signing keys. Keep it stable. `openssl rand -base64 32`                                                  |
 | `BETTER_AUTH_URL`                                    | for sign-in                | The public origin, no path (`https://njt-track-predictor.vercel.app`). The MCP resource is `<this>/api/mcp`                                    |
 | `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET`           | for GitHub sign-in         | The GitHub OAuth App. Callback `<BETTER_AUTH_URL>/api/auth/callback/github`                                                                    |
-| `AUTH_ALLOWED_GITHUB_LOGINS`                         | no (default `QuinnJL04`)   | Who may sign in: comma-separated GitHub logins, case-insensitive                                                                               |
+| `AUTH_BLOCKED_GITHUB_LOGINS`                         | no (default empty)         | GitHub logins refused sign-in, comma-separated, case-insensitive. Everyone else may sign up                                                    |
+| `AUTH_OWNER_GITHUB_LOGINS`                           | no (default `QuinnJL04`)   | GitHub logins exempt from the total daily MCP cap, comma-separated, case-insensitive                                                           |
 | `AUTH_DEV_LOGIN`                                     | dev only                   | `1` adds a "Dev sign-in" button (no GitHub). Any value in production stops the server                                                          |
 
 Sign-in (and so `/api/mcp`) is off until `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL` and
@@ -130,18 +131,18 @@ a connection pool). Values are JSON and every key expires. Without Redis setting
 instance keeps its own in-memory store: fine for `npm run dev` and tests, but in
 production that would multiply NJT calls, so `getStationSchedule` is refused there.
 
-| Key                                                        | Holds                                                        | Expires       |
-| ---------------------------------------------------------- | ------------------------------------------------------------ | ------------- |
-| `njt:board`, `njt:board:lock`                              | The latest board snapshot; refresh lock                      | 24 h; 30 s    |
-| `njt:token`, `njt:token:lock`                              | The NJT API token; `getToken` lock (also the retry cooldown) | 30 days; 30 s |
-| `njt:calls:<YYYY-MM-DD>`                                   | NJT requests that New York date                              | 48 h          |
-| `njt:station-schedule:<operating day>`                     | The normalized day timetable for the board                   | 30 h          |
-| `njt:station-schedule:calls:<YYYY-MM-DD>`                  | `getStationSchedule` requests that date (cap 4)              | 48 h          |
-| `njt:station-schedule:calls:<operating day>:board\|labels` | Attempts per purpose (cap 2 each)                            | 48 h          |
-| `njt:station-schedule:board-lock`                          | Spaces the board's timetable attempts                        | 2 h           |
-| `njt:labels:run:<operating day>:evening\|late`             | "This nightly slot already ran"                              | 8 h           |
-| `rl:<scope>:<window>:<start>:<subject>`                    | Rate-limit counters (`mcp`, `register`, `sign-in`)           | end of window |
-| `mcp:last-used:<user>:<client>`                            | Last MCP call per connected client, for `/account`           | 90 days       |
+| Key                                                        | Holds                                                           | Expires       |
+| ---------------------------------------------------------- | --------------------------------------------------------------- | ------------- |
+| `njt:board`, `njt:board:lock`                              | The latest board snapshot; refresh lock                         | 24 h; 30 s    |
+| `njt:token`, `njt:token:lock`                              | The NJT API token; `getToken` lock (also the retry cooldown)    | 30 days; 30 s |
+| `njt:calls:<YYYY-MM-DD>`                                   | NJT requests that New York date                                 | 48 h          |
+| `njt:station-schedule:<operating day>`                     | The normalized day timetable for the board                      | 30 h          |
+| `njt:station-schedule:calls:<YYYY-MM-DD>`                  | `getStationSchedule` requests that date (cap 4)                 | 48 h          |
+| `njt:station-schedule:calls:<operating day>:board\|labels` | Attempts per purpose (cap 2 each)                               | 48 h          |
+| `njt:station-schedule:board-lock`                          | Spaces the board's timetable attempts                           | 2 h           |
+| `njt:labels:run:<operating day>:evening\|late`             | "This nightly slot already ran"                                 | 8 h           |
+| `rl:<scope>:<window>:<start>:<subject>`                    | Rate-limit counters (`mcp`, `mcp-total`, `register`, `sign-in`) | end of window |
+| `mcp:last-used:<user>:<client>`                            | Last MCP call per connected client, for `/account`              | 90 days       |
 
 Each instance also keeps the board in memory until it's 20 s old, so Redis sees a few
 commands per instance per 20 s.

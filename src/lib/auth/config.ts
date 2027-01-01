@@ -3,7 +3,7 @@ import { APIError, createAuthEndpoint, createAuthMiddleware } from 'better-auth/
 import { setSessionCookie } from 'better-auth/cookies';
 import { jwt } from 'better-auth/plugins';
 import { mcp } from '@better-auth/mcp';
-import { allowlist, DEV_USER, type Allowlist } from './allowlist';
+import { access, DEV_USER, type Access } from './access';
 
 // The OAuth 2.1 authorization server in front of /api/mcp (docs/archive/mcp-oauth-site.md §4),
 // built with Better Auth's MCP plugin (@better-auth/mcp, the OAuth Provider configured for MCP).
@@ -24,8 +24,8 @@ export type AuthConfig = {
 	/** A pg Pool, or anything with the same connect() (tests pass a PGlite shim). */
 	database: unknown;
 	github?: { clientId: string; clientSecret: string };
-	/** AUTH_ALLOWED_GITHUB_LOGINS. */
-	allowedLogins: string;
+	/** AUTH_BLOCKED_GITHUB_LOGINS: everyone else may sign in. */
+	blockedLogins: string;
 	/** AUTH_DEV_LOGIN: adds POST /api/auth/dev/sign-in, never in production (env.ts). */
 	devLogin: boolean;
 };
@@ -36,7 +36,7 @@ export const mcpResource = (origin: string) => `${origin}${MCP_PATH}`;
 const notAllowed = () =>
 	new APIError('FORBIDDEN', {
 		code: 'NOT_ALLOWED',
-		message: 'This GitHub account is not on the Penn Track allowlist.'
+		message: 'This GitHub account is blocked from Penn Track.'
 	});
 
 /**
@@ -88,7 +88,7 @@ function alwaysOfflineAccess(): BetterAuthPlugin {
 }
 
 export function createAuth(config: AuthConfig) {
-	const allowed: Allowlist = allowlist(config.allowedLogins, config.devLogin);
+	const allowed: Access = access(config.blockedLogins, config.devLogin);
 	const resource = mcpResource(config.origin);
 
 	return betterAuth({
@@ -114,7 +114,7 @@ export function createAuth(config: AuthConfig) {
 					github: {
 						clientId: config.github.clientId,
 						clientSecret: config.github.clientSecret,
-						// Keep the login current: the allowlist is by login.
+						// Keep the login current: the blocklist is by login.
 						overrideUserInfoOnSignIn: true,
 						mapProfileToUser: (profile) => ({ githubLogin: profile.login })
 					}
@@ -138,7 +138,7 @@ export function createAuth(config: AuthConfig) {
 					}
 				},
 				update: {
-					// A returning user whose login was renamed off the list.
+					// A returning user whose login was renamed onto the blocklist.
 					before: async (user) => {
 						const login = (user as { githubLogin?: string }).githubLogin;
 						if (login !== undefined && !allowed({ githubLogin: login })) throw notAllowed();
@@ -148,7 +148,7 @@ export function createAuth(config: AuthConfig) {
 			},
 			session: {
 				create: {
-					// A returning user removed from the allowlist gets no new session.
+					// A returning user who was blocked gets no new session.
 					before: async (session, ctx) => {
 						const user = await ctx?.context.internalAdapter.findUserById(session.userId);
 						if (!user || !allowed(user as { githubLogin?: string; email?: string })) {
@@ -170,7 +170,7 @@ export function createAuth(config: AuthConfig) {
 				// Authorization code (+ PKCE, always required) and refresh only.
 				grantTypes: ['authorization_code', 'refresh_token'],
 				// Agents register themselves (RFC 7591). Registration is open by design; it is
-				// rate limited per IP (route.ts) and a client gets nothing until an allowlisted
+				// rate limited per IP (route.ts) and a client gets nothing until a signed-in
 				// user consents.
 				allowDynamicClientRegistration: true,
 				allowUnauthenticatedClientRegistration: true,

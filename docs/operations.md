@@ -51,7 +51,9 @@ second deployment.
    `https://njt-track-predictor.vercel.app/api/auth/callback/github`, device flow off.
    Then set `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET`, `BETTER_AUTH_URL` (the origin,
    no path), `BETTER_AUTH_SECRET` (`openssl rand -base64 32`) and
-   `AUTH_ALLOWED_GITHUB_LOGINS` in Vercel. Never set `AUTH_DEV_LOGIN` there.
+   `AUTH_OWNER_GITHUB_LOGINS` (only if it isn't `QuinnJL04`) in Vercel. Sign-up is
+   open; `AUTH_BLOCKED_GITHUB_LOGINS` shuts out specific logins. Never set
+   `AUTH_DEV_LOGIN` there.
 7. **Retrain permission.** Repo Settings → Actions → General → Workflow permissions →
    **Allow GitHub Actions to create and approve pull requests**.
 8. **Deploy and verify.** `vercel --prod`, then:

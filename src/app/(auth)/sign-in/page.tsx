@@ -6,13 +6,13 @@ import styles from '../auth.module.css';
 
 export const metadata: Metadata = { title: 'Sign in · Penn Track' };
 
-// Sign-in, and the login page of the OAuth flow (docs/archive/mcp-oauth-site.md §4.4). Only GitHub
-// accounts on the owner's allowlist get in.
+// Sign-in, and the login page of the OAuth flow (docs/archive/mcp-oauth-site.md §4.4). Any GitHub
+// account gets in unless the owner has blocked it.
 
 const ERRORS: Record<string, string> = {
 	not_allowed:
-		'That GitHub account isn’t on the Penn Track allowlist, so it can’t sign in. Ask the ' +
-		'site owner to add it.',
+		'That GitHub account has been blocked from Penn Track, so it can’t sign in. Contact the ' +
+		'site owner if you think this is a mistake.',
 	access_denied: 'GitHub sign-in was cancelled.'
 };
 
