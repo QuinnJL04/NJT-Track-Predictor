@@ -1,9 +1,9 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { authServer, cookiesOf, ORIGIN, type TestServer } from '@/test/oauth';
 
-// GitHub sign-in and the allowlist (docs/archive/mcp-oauth-site.md §4.3), with GitHub's token and
-// profile endpoints mocked: a login on AUTH_ALLOWED_GITHUB_LOGINS gets a user, anyone else
-// is sent back to /sign-in with an error and leaves no user or account row behind.
+// GitHub sign-in and the blocklist (docs/archive/mcp-oauth-site.md §4.3), with GitHub's token and
+// profile endpoints mocked: any login gets a user, except one on AUTH_BLOCKED_GITHUB_LOGINS,
+// which is sent back to /sign-in with an error and leaves no user or account row behind.
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -53,19 +53,19 @@ const count = async (s: TestServer, table: string) =>
 const github = { clientId: 'gh-client', clientSecret: 'gh-secret' };
 
 describe('GitHub sign-in', () => {
-	it('lets in an allowlisted login, case-insensitively, and records it', async () => {
-		const s = await authServer({ github, allowedLogins: 'someone, quinnjl04' });
-		mockGitHub({ id: 1, login: 'QuinnJL04', email: 'quinn@example.com' });
+	it('lets in any login that is not blocked, and records it', async () => {
+		const s = await authServer({ github, blockedLogins: 'someone-else' });
+		mockGitHub({ id: 1, login: 'NewPerson', email: 'new@example.com' });
 		const landed = await signInWithGitHub(s);
 		expect(landed.pathname).toBe('/account');
 		const users = await s.pool.pg.query('select "githubLogin" from "user"');
-		expect(users.rows).toEqual([{ githubLogin: 'QuinnJL04' }]);
+		expect(users.rows).toEqual([{ githubLogin: 'NewPerson' }]);
 		expect(await count(s, 'account')).toBe(1);
 		expect(await count(s, 'session')).toBe(1);
 	});
 
-	it('refuses a login that is not on the list, without creating any rows', async () => {
-		const s = await authServer({ github, allowedLogins: 'QuinnJL04' });
+	it('refuses a blocked login, case-insensitively, without creating any rows', async () => {
+		const s = await authServer({ github, blockedLogins: 'someone, STRANGER' });
 		mockGitHub({ id: 2, login: 'stranger', email: 'stranger@example.com' });
 		const landed = await signInWithGitHub(s);
 		expect(landed.pathname).toBe('/sign-in');
@@ -75,19 +75,19 @@ describe('GitHub sign-in', () => {
 		expect(await count(s, 'session')).toBe(0);
 	});
 
-	it('refuses a returning user who was taken off the list', async () => {
-		const first = await authServer({ github, allowedLogins: 'QuinnJL04' });
+	it('refuses a returning user who was blocked later', async () => {
+		const first = await authServer({ github });
 		mockGitHub({ id: 1, login: 'QuinnJL04', email: 'quinn@example.com' });
 		expect((await signInWithGitHub(first)).pathname).toBe('/account');
 
-		// Same database, restarted with an allowlist that no longer has the login.
+		// Same database, restarted with the login on the blocklist.
 		const { createAuth } = await import('./config');
 		const auth = createAuth({
 			origin: ORIGIN,
 			secret: 'test-secret-'.padEnd(48, 'x'),
 			database: first.pool,
 			github,
-			allowedLogins: 'someone-else',
+			blockedLogins: 'quinnjl04',
 			devLogin: false
 		});
 		const later = {

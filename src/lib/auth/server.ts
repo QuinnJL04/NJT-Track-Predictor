@@ -1,6 +1,6 @@
 import 'server-only';
 import {
-	AUTH_ALLOWED_GITHUB_LOGINS,
+	AUTH_BLOCKED_GITHUB_LOGINS,
 	AUTH_DEV_LOGIN,
 	BETTER_AUTH_SECRET,
 	BETTER_AUTH_URL,
@@ -10,7 +10,7 @@ import {
 } from '@/lib/server/env';
 import { pgPool } from '@/lib/server/pg';
 import { getStore } from '@/lib/server/source';
-import { allowlist } from './allowlist';
+import { access } from './access';
 import { createAuth, mcpResource, type Auth } from './config';
 import { grants, type Grants } from './grants';
 
@@ -43,12 +43,12 @@ function build(): AuthServer | Missing {
 			GITHUB_CLIENT_ID && GITHUB_CLIENT_SECRET
 				? { clientId: GITHUB_CLIENT_ID, clientSecret: GITHUB_CLIENT_SECRET }
 				: undefined,
-		allowedLogins: AUTH_ALLOWED_GITHUB_LOGINS,
+		blockedLogins: AUTH_BLOCKED_GITHUB_LOGINS,
 		devLogin: AUTH_DEV_LOGIN
 	});
 	return {
 		auth,
-		grants: grants(auth, allowlist(AUTH_ALLOWED_GITHUB_LOGINS, AUTH_DEV_LOGIN), getStore()),
+		grants: grants(auth, access(AUTH_BLOCKED_GITHUB_LOGINS, AUTH_DEV_LOGIN), getStore()),
 		resource: mcpResource(origin),
 		devLogin: AUTH_DEV_LOGIN
 	};

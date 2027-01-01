@@ -25,7 +25,7 @@ import {
 	register,
 	type TestServer
 } from '@/test/oauth';
-import { allowlist } from './allowlist';
+import { access } from './access';
 import { grants } from './grants';
 import { authLimits } from './limits';
 import { authorizationServerMetadata, protectedResourceMetadata } from './metadata';
@@ -337,6 +337,7 @@ describe('the gate', () => {
 		const caller = await gate(req);
 		expect(caller).toMatchObject({
 			subject: `user:${claimsOf(tokens.access_token).sub}`,
+			githubLogin: null, // the dev user
 			auth: { clientId: client_id, scopes: ['mcp:read', 'offline_access'] }
 		});
 		await guarded(
@@ -382,11 +383,11 @@ describe('revoking', () => {
 		expect((await mcpEndpoint()(initialize(tokens.access_token))).status).toBe(401);
 	});
 
-	it('cuts off a user removed from the allowlist', async () => {
+	it('cuts off a user who is no longer allowed in', async () => {
 		const { client_id } = await register(s);
 		const { tokens } = await authorize(s, client_id);
 		// The same server restarted without AUTH_DEV_LOGIN: the dev user is no longer allowed.
-		const restarted = { ...s, grants: grants(s.auth, allowlist('QuinnJL04', false), s.store) };
+		const restarted = { ...s, grants: grants(s.auth, access('', false), s.store) };
 		expect((await mcpEndpoint(restarted)(initialize(tokens.access_token))).status).toBe(401);
 	});
 });

@@ -11,8 +11,11 @@ import type { Grants } from '@/lib/auth/grants';
 // answers for them), then the rate limit for that caller (docs/archive/mcp-oauth-site.md §4, §5).
 // No Next.js imports, so the whole chain is tested with plain Requests.
 
-/** Who is calling. `subject` keys their rate limits ("user:<id>"); `auth` reaches the tools. */
-export type Caller = { subject: string; auth?: AuthInfo };
+/**
+ * Who is calling. `subject` keys their rate limits ("user:<id>"); `auth` reaches the tools;
+ * `githubLogin` decides whether the total cap applies (null for the dev user).
+ */
+export type Caller = { subject: string; auth?: AuthInfo; githubLogin?: string | null };
 
 /** Lets a request through as a caller, or answers it (401, 403) itself. */
 export type Gate = (req: Request) => Caller | Response | Promise<Caller | Response>;
@@ -37,7 +40,7 @@ function invalidToken(req: Request, resource: string, description: string): Resp
  * its current keys, unexpired, bound to this resource (aud = <origin>/api/mcp) and carrying
  * mcp:read; Better Auth's requireMcpAuth checks all of that and answers failures with
  * `WWW-Authenticate: Bearer resource_metadata=...`. On top of that, the token must be an
- * OAuth access token (typ at+jwt), and its grant must still be live (user allowlisted,
+ * OAuth access token (typ at+jwt), and its grant must still be live (user not blocked,
  * consent not revoked).
  */
 export function oauthGate(auth: Auth, resource: string, grants: Pick<Grants, 'isActive'>): Gate {
@@ -55,6 +58,7 @@ export function oauthGate(auth: Auth, resource: string, grants: Pick<Grants, 'is
 			if (!live) return invalidToken(req, resource, 'access was revoked');
 			callers.set(req, {
 				subject: `user:${userId}`,
+				githubLogin: live.githubLogin,
 				auth: {
 					token,
 					clientId,
@@ -74,17 +78,31 @@ export function oauthGate(auth: Auth, resource: string, grants: Pick<Grants, 'is
 	};
 }
 
-/** The handler behind the gate and the caller's rate limit. */
+/** A limit on everyone's requests together, which callers it skips (`exempt`) aside. */
+export type TotalLimit = { limit: RateLimiter; exempt: (caller: Caller) => boolean };
+
+/**
+ * The handler behind the gate, the caller's own rate limit and, if given, the total limit.
+ * A request refused by the caller's own limit isn't counted toward the total.
+ */
 export function guarded(
 	handler: (req: Request) => Promise<Response>,
 	gate: Gate,
-	limit: RateLimiter
+	limit: RateLimiter,
+	total?: TotalLimit
 ): (req: Request) => Promise<Response> {
 	return async (req) => {
 		const caller = await gate(req);
 		if (caller instanceof Response) return caller;
 		const decision = await limit(caller.subject);
 		if (!decision.ok) return tooManyRequests(decision.retryAfterSec);
+		if (total && !total.exempt(caller)) {
+			const overall = await total.limit('all');
+			if (!overall.ok) {
+				console.warn('mcp: total daily cap reached; refusing non-owner requests');
+				return tooManyRequests(overall.retryAfterSec);
+			}
+		}
 		// mcp-handler hands req.auth to the tools as ctx.http.authInfo.
 		if (caller.auth) (req as Request & { auth?: AuthInfo }).auth = caller.auth;
 		return handler(req);

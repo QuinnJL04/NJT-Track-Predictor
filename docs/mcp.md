@@ -8,7 +8,7 @@ Penn Track serves its board to AI assistants over the
 - **Transport:** Streamable HTTP, stateless (no sessions), built with `mcp-handler` 2.6.0
   on the MCP TypeScript SDK v2. Server name `penn-track`, version from `package.json`.
 - **Auth:** OAuth 2.1 with Better Auth as the authorization server, inside the same app.
-  Only allowlisted GitHub accounts get in.
+  Any GitHub account can sign up, except logins the owner has blocked.
 - **Data:** the tools read the same cached board as the site (`getBoard()`), so a tool
   call never reaches NJ Transit on its own. See [data-flow.md](data-flow.md).
 
@@ -103,14 +103,14 @@ MCP clients discover and complete this on their own; you only see the browser st
    `/.well-known/...` paths, with CORS open.
 3. **Registration.** The client registers itself with dynamic client registration
    (RFC 7591) at `/api/auth/oauth2/register`. Registration is open but limited to 10 an
-   hour per IP, and a client gets nothing until an allowlisted user approves it.
+   hour per IP, and a client gets nothing until a signed-in user approves it.
 4. **Authorization code + PKCE.** The client sends the browser to
    `/api/auth/oauth2/authorize` with an S256 code challenge and
    `resource=<origin>/api/mcp`. Only the authorization-code and refresh-token grants
    exist; PKCE is required.
 5. **Sign in.** `/sign-in` offers "Sign in with GitHub". A login not on
-   `AUTH_ALLOWED_GITHUB_LOGINS` is refused with a plain message, and no account row is
-   created.
+   `AUTH_BLOCKED_GITHUB_LOGINS` is refused with a plain message, and no account row is
+   created. Anyone else gets an account on first sign-in.
 6. **Consent.** `/consent` shows "<client name> wants to read Penn Track departures",
    what it may do (read departures, trains, tracks and lines; stay connected until
    revoked) and where the answer goes, with Allow and Deny. The name is whatever the
@@ -123,13 +123,16 @@ MCP clients discover and complete this on their own; you only see the browser st
      whole chain. `offline_access` is added to every authorization, so every client gets
      a refresh token even if it asked only for `mcp:read`.
 8. **Every MCP request** is checked for signature, issuer, audience, expiry and scope,
-   and then, against the database: the user is still allowlisted, and their consent for
+   and then, against the database: the user isn't blocked, and their consent for
    this client still exists and is older than the token. Then the per-user rate limit
-   applies: 60 requests a minute and 5,000 a day (429 with `Retry-After`).
+   applies: 60 requests a minute and 5,000 a day (429 with `Retry-After`). Then the total
+   cap: 3,000 requests a UTC day from everyone together, since anyone can make more
+   GitHub accounts. Logins on `AUTH_OWNER_GITHUB_LOGINS` skip it. A request refused by
+   the per-user limit doesn't count toward the total.
 
 **Revoke.** `/account` lists the clients you approved, with when each was last used, and
 a Revoke button. Revoke deletes the consent and revokes the client's refresh tokens, so
-its next call gets 401 and it can't refresh. Removing someone from the allowlist has the
+its next call gets 401 and it can't refresh. [Blocking](#block-a-user) someone has the
 same effect for all their clients on their next request.
 
 ## Client setup
@@ -178,35 +181,41 @@ registration and PKCE) works: add the URL, no API key. To test by hand, the
 
 ## Troubleshooting
 
-| Symptom                                                          | Cause and fix                                                                                                                                                 |
-| ---------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| "That GitHub account isn't on the Penn Track allowlist"          | Your login isn't in `AUTH_ALLOWED_GITHUB_LOGINS`. [Add it](#add-an-allowed-user).                                                                             |
-| 401 on every call, or the client keeps asking to reconnect       | The token expired, was revoked, or the refresh token was reused. Reconnect from the client. If it persists, revoke the client on `/account` and add it again. |
-| "This approval link is invalid or has expired"                   | The consent link is signed and short-lived. Start again from the client.                                                                                      |
-| 503 `temporarily_unavailable`, "Sign-in is not configured"       | `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL` or `DATABASE_URL` is missing in that deployment.                                                                      |
-| 429 "Too many requests"                                          | 60 MCP requests a minute or 5,000 a day per user; 10 registrations or 20 sign-ins an hour per IP. Wait for `Retry-After`.                                     |
-| A hosted assistant (Muse, claude.ai) can't reach your dev server | It runs in the cloud and can't see `localhost`. Use the production URL.                                                                                       |
-| Sign-in on a preview deployment fails                            | Previews have their own URL. They need their own `BETTER_AUTH_URL` and a GitHub OAuth App whose callback points there. Use production.                        |
-| A tool says "The board is unavailable right now"                 | NJT or the cache failed and there's no board to serve. Try again shortly; check the site.                                                                     |
-| Answers say "Information may not be real time"                   | The board is over a minute old (NJT slow, or the daily budget nearly spent).                                                                                  |
+| Symptom                                                          | Cause and fix                                                                                                                                                                                                                  |
+| ---------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| "That GitHub account has been blocked from Penn Track"           | The login is in `AUTH_BLOCKED_GITHUB_LOGINS`. [Unblock it](#block-a-user) if that was a mistake.                                                                                                                               |
+| 401 on every call, or the client keeps asking to reconnect       | The token expired, was revoked, or the refresh token was reused. Reconnect from the client. If it persists, revoke the client on `/account` and add it again.                                                                  |
+| "This approval link is invalid or has expired"                   | The consent link is signed and short-lived. Start again from the client.                                                                                                                                                       |
+| 503 `temporarily_unavailable`, "Sign-in is not configured"       | `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL` or `DATABASE_URL` is missing in that deployment.                                                                                                                                       |
+| 429 "Too many requests"                                          | 60 MCP requests a minute or 5,000 a day per user; 3,000 a day from everyone together (owners exempt; the function logs say `total daily cap reached`); 10 registrations or 20 sign-ins an hour per IP. Wait for `Retry-After`. |
+| A hosted assistant (Muse, claude.ai) can't reach your dev server | It runs in the cloud and can't see `localhost`. Use the production URL.                                                                                                                                                        |
+| Sign-in on a preview deployment fails                            | Previews have their own URL. They need their own `BETTER_AUTH_URL` and a GitHub OAuth App whose callback points there. Use production.                                                                                         |
+| A tool says "The board is unavailable right now"                 | NJT or the cache failed and there's no board to serve. Try again shortly; check the site.                                                                                                                                      |
+| Answers say "Information may not be real time"                   | The board is over a minute old (NJT slow, or the daily budget nearly spent).                                                                                                                                                   |
 
-## Add an allowed user
+## Block a user
 
-1. Get their exact GitHub login (case doesn't matter).
-2. In Vercel → project `njt-track-predictor` → Settings → Environment Variables, edit
-   `AUTH_ALLOWED_GITHUB_LOGINS` for Production, e.g. `QuinnJL04,their-login`
-   (comma-separated). From the CLI:
+Sign-up is open, so there's no one to add. To shut someone out:
+
+1. Get their exact GitHub login (case doesn't matter). The `user` table's `githubLogin`
+   column lists everyone who has signed in.
+2. In Vercel → project `njt-track-predictor` → Settings → Environment Variables, set
+   `AUTH_BLOCKED_GITHUB_LOGINS` for Production to a comma-separated list, e.g.
+   `their-login,another`. From the CLI:
 
    ```bash
-   vercel env rm AUTH_ALLOWED_GITHUB_LOGINS production
-   printf %s 'QuinnJL04,their-login' | vercel env add AUTH_ALLOWED_GITHUB_LOGINS production
+   vercel env rm AUTH_BLOCKED_GITHUB_LOGINS production   # if it's already set
+   printf %s 'their-login' | vercel env add AUTH_BLOCKED_GITHUB_LOGINS production
    ```
 
 3. Redeploy (Deployments → the latest → Redeploy, or `vercel --prod`). Environment
    changes only apply to new deployments.
 
-To remove someone, take their login out and redeploy. Their tokens stop working on the
-next request and they can't sign in again.
+Their tokens stop working on the next request and they can't sign in again. To unblock,
+take the login out and redeploy.
+
+`AUTH_OWNER_GITHUB_LOGINS` (default `QuinnJL04`) works the same way and lists the logins
+that skip the total daily cap.
 
 ## Local testing
 

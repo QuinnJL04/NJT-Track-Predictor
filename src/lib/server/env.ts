@@ -48,8 +48,10 @@ export const BETTER_AUTH_URL = optional('BETTER_AUTH_URL');
 /** The GitHub OAuth App's credentials. Without them only the dev sign-in exists. */
 export const GITHUB_CLIENT_ID = optional('GITHUB_CLIENT_ID');
 export const GITHUB_CLIENT_SECRET = optional('GITHUB_CLIENT_SECRET');
-/** GitHub logins allowed to sign in, comma-separated, case-insensitive. Default: QuinnJL04. */
-export const AUTH_ALLOWED_GITHUB_LOGINS = process.env.AUTH_ALLOWED_GITHUB_LOGINS ?? 'QuinnJL04';
+/** GitHub logins refused sign-in, comma-separated, case-insensitive. Anyone else may sign in. */
+export const AUTH_BLOCKED_GITHUB_LOGINS = process.env.AUTH_BLOCKED_GITHUB_LOGINS ?? '';
+/** GitHub logins exempt from the total MCP cap, comma-separated. Default: QuinnJL04. */
+export const AUTH_OWNER_GITHUB_LOGINS = process.env.AUTH_OWNER_GITHUB_LOGINS ?? 'QuinnJL04';
 
 /**
  * A development-only switch: true when `name` is "1". Any value at all is refused in

@@ -13,6 +13,15 @@ export const MCP_REQUEST_LIMITS: readonly RateWindow[] = [
 	{ name: 'day', max: 5_000, ms: 24 * 60 * 60_000 }
 ];
 
+/**
+ * MCP requests from everyone together: 3,000 a (UTC) day. Sign-up is open, so the per-user
+ * limit alone can be multiplied by making more GitHub accounts; this bounds the total.
+ * Owners (AUTH_OWNER_GITHUB_LOGINS) are exempt, so a flood can't lock them out.
+ */
+export const MCP_TOTAL_LIMITS: readonly RateWindow[] = [
+	{ name: 'day', max: 3_000, ms: 24 * 60 * 60_000 }
+];
+
 /** OAuth client registrations: 10 an hour per IP. */
 export const REGISTRATION_LIMITS: readonly RateWindow[] = [
 	{ name: 'hour', max: 10, ms: 60 * 60_000 }

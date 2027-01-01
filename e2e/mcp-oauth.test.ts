@@ -102,7 +102,7 @@ for (const theme of ['dark', 'light'] as const) {
 		await scan('/sign-in');
 
 		await page.goto('/sign-in?error=NOT_ALLOWED');
-		await expect(page.getByText(/isn’t on the Penn Track allowlist/)).toBeVisible();
+		await expect(page.getByText(/has been blocked from Penn Track/)).toBeVisible();
 		await scan('/sign-in?error');
 
 		await page.goto('/connect');

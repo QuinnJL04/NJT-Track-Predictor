@@ -10,6 +10,6 @@ export const auth = createAuth({
 	secret: 'schema-generation-only-not-a-real-secret',
 	database: new Pool({ connectionString: process.env.DATABASE_URL }),
 	github: { clientId: 'x', clientSecret: 'x' },
-	allowedLogins: '',
+	blockedLogins: '',
 	devLogin: true
 });

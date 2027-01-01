@@ -1,5 +1,5 @@
 import { createHash, randomBytes } from 'node:crypto';
-import { allowlist } from '@/lib/auth/allowlist';
+import { access } from '@/lib/auth/access';
 import { createAuth, mcpResource, type AuthConfig } from '@/lib/auth/config';
 import { grants } from '@/lib/auth/grants';
 import { memoryStore } from '@/lib/server/kv';
@@ -18,7 +18,7 @@ export async function authServer(overrides: Partial<AuthConfig> = {}) {
 		origin: ORIGIN,
 		secret: 'test-secret-'.padEnd(48, 'x'),
 		database: pool,
-		allowedLogins: 'QuinnJL04',
+		blockedLogins: '',
 		devLogin: true,
 		...overrides
 	};
@@ -29,7 +29,7 @@ export async function authServer(overrides: Partial<AuthConfig> = {}) {
 		pool,
 		store,
 		resource: mcpResource(ORIGIN),
-		grants: grants(auth, allowlist(config.allowedLogins, config.devLogin), store),
+		grants: grants(auth, access(config.blockedLogins, config.devLogin), store),
 		/** Better Auth's handler, as /api/auth/[...all] serves it. */
 		handle: (path: string, init?: RequestInit) =>
 			auth.handler(new Request(`${ORIGIN}${path}`, init))

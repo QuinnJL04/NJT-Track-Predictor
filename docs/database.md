@@ -86,7 +86,7 @@ reassigned track is corrected; an older capture changes nothing.
 
 | Table                                  | Holds                                                                                        |
 | -------------------------------------- | -------------------------------------------------------------------------------------------- |
-| `user`                                 | One row per person who signed in; `githubLogin` is what the allowlist checks                 |
+| `user`                                 | One row per person who signed in; `githubLogin` is what the blocklist checks                 |
 | `session`                              | Browser sessions on the sign-in pages                                                        |
 | `account`                              | The GitHub link per user; GitHub's token is encrypted and only used to read the profile      |
 | `verification`                         | Short-lived values during sign-in (OAuth state)                                              |
