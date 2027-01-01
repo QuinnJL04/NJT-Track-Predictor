@@ -7,9 +7,10 @@ import { getStore } from '@/lib/server/source';
 import { ScheduleRefusedError } from '@/lib/server/station-schedule';
 
 // Records the tracks departed trains used, from the station schedule. Called nightly by
-// .github/workflows/labels.yml with `Authorization: Bearer $CRON_SECRET`. Runs once in each
-// nightly slot (21:00–23:59 and 00:00–02:59 New York time) unless `?force=1`; the call
-// budget applies either way. It fetches the schedule itself, under the labels share of the budget.
+// Vercel Cron (vercel.json, evening slot) and .github/workflows/labels.yml, both with
+// `Authorization: Bearer $CRON_SECRET`. Runs once in each nightly slot (21:00–23:59 and
+// 00:00–02:59 New York time) unless `?force=1`; the call budget applies either way. It
+// fetches the schedule itself, under the labels share of the budget.
 
 export const maxDuration = 30;
 
