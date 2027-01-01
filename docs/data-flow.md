@@ -76,8 +76,12 @@ track other than the top prediction.
 ## Collecting training data
 
 Two GitHub Actions workflows call cron routes on the production site with
-`Authorization: Bearer $CRON_SECRET`. Vercel Cron on the Hobby plan runs at most once a
-day, so `vercel.json` only has a daily heartbeat to `/api/cron/log`.
+`Authorization: Bearer $CRON_SECRET`. Vercel Cron on the Hobby plan runs each job at most
+once a day (at some point within the scheduled hour), so `vercel.json` has a daily
+heartbeat to `/api/cron/log` and a nightly call to `/api/cron/labels` at 03:30 UTC. That
+lands in the evening slot (22:00–23:59 New York in either DST season), so the evening
+label run no longer depends on GitHub's scheduler, which can skip a whole night; the
+`labels.yml` workflow stays as a backup and for the late slot.
 
 | Workflow              | Schedule                                         | Calls                                   | Writes                                                |
 | --------------------- | ------------------------------------------------ | --------------------------------------- | ----------------------------------------------------- |
